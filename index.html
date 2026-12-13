@@ -15,6 +15,15 @@
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
+  <!-- Quick Animated Splash Screen (flying stick-figure animals) -->
+  <div id="splashScreen" class="splash-screen" role="dialog" aria-label="Spirit Animal Finder">
+    <canvas id="splashCanvas" class="splash-canvas" aria-hidden="true"></canvas>
+    <div class="splash-content">
+      <div class="splash-sparkle" aria-hidden="true">✦ ★ ✦</div>
+      <h1 class="splash-title">Spirit Animal Finder</h1>
+    </div>
+  </div>
+
   <!-- Pull-to-Refresh Indicator (for phone & standalone PWA) -->
   <div id="ptrIndicator" class="ptr-indicator" aria-hidden="true">
     <span id="ptrIcon" class="ptr-icon">⬇️</span>

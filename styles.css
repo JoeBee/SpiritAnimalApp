@@ -40,6 +40,72 @@ html, body {
   -webkit-user-select: none;
 }
 
+/* Splash Screen (quick animated stick-figure animal flyby) */
+.splash-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: radial-gradient(circle at 50% 40%, #7B68F8 0%, #4E3CD4 65%, #3728A8 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: pointer;
+  opacity: 1;
+  transition: opacity 0.45s ease, visibility 0.45s ease;
+}
+
+.splash-screen.fade-out {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.splash-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.splash-content {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  padding: 18px 24px;
+  border-radius: 28px;
+  background: rgba(42, 35, 86, 0.56);
+  border: 3px solid rgba(255, 217, 61, 0.85);
+  box-shadow: 0 14px 36px rgba(20, 12, 64, 0.45);
+  backdrop-filter: blur(5px);
+  max-width: calc(100vw - 36px);
+  animation: splashPop 0.5s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+@keyframes splashPop {
+  0% { transform: scale(0.76); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.splash-sparkle {
+  color: var(--sunny);
+  font-size: 1.25rem;
+  letter-spacing: 0.45em;
+  margin-bottom: 6px;
+  padding-left: 0.45em;
+  text-shadow: 0 2px 8px rgba(255, 217, 61, 0.6);
+}
+
+.splash-title {
+  margin: 0;
+  font-size: clamp(1.85rem, 8.5vw, 2.75rem);
+  line-height: 1.1;
+  color: #FFFDF7;
+  text-shadow: 0 4px 0 rgba(42, 35, 86, 0.6), 0 0 18px rgba(255, 217, 61, 0.35);
+  letter-spacing: 0.01em;
+}
+
 /* Pull-to-Refresh Indicator */
 .ptr-indicator {
   position: fixed;

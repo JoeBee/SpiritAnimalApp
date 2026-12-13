@@ -63,6 +63,8 @@
   const ptrIndicator = document.getElementById('ptrIndicator');
   const ptrIcon = document.getElementById('ptrIcon');
   const ptrText = document.getElementById('ptrText');
+  const splashScreen = document.getElementById('splashScreen');
+  const splashCanvas = document.getElementById('splashCanvas');
   const colorDots = Array.from(document.querySelectorAll('.color-dot'));
   const languageSelects = [
     document.getElementById('headerLanguageSelect'),
@@ -980,10 +982,132 @@
     window.addEventListener('touchcancel', finishPull, { passive: true });
   }
 
+  // --- Quick Animated Splash Screen (Flying Stick-Figure Animals) ---
+  function initSplashScreen() {
+    if (!splashScreen || !splashCanvas || !window.SPIRIT_ANIMALS || !window.drawSpiritAnimal) return;
+
+    const ctx = splashCanvas.getContext('2d');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let viewW = window.innerWidth;
+    let viewH = window.innerHeight;
+
+    function resizeSplash() {
+      viewW = window.innerWidth;
+      viewH = window.innerHeight;
+      splashCanvas.width = Math.round(viewW * dpr);
+      splashCanvas.height = Math.round(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resizeSplash();
+    window.addEventListener('resize', resizeSplash);
+
+    const colors = ['#FFFDF7', '#FFD93D', '#5CF2C7', '#FF8CC6', '#64D8FF'];
+    const showcaseIds = ['owl', 'butterfly', 'rabbit', 'unicorn', 'wolf', 'dragon', 'cat', 'shark'];
+    const showcase = showcaseIds
+      .map((id) => window.SPIRIT_ANIMALS.find((a) => a.id === id))
+      .filter(Boolean);
+
+    const baseSize = Math.max(26, Math.min(44, Math.min(viewW, viewH) * 0.085));
+    const lanes = [0.14, 0.24, 0.34, 0.68, 0.78, 0.87, 0.19, 0.83];
+
+    const flyers = showcase.map((animal, i) => {
+      const dir = i % 2 === 0 ? 1 : -1;
+      const startX = dir === 1 ? -baseSize * 2.2 - i * 38 : viewW + baseSize * 2.2 + i * 38;
+      const endX = dir === 1 ? viewW + baseSize * 2.6 : -baseSize * 2.6;
+      return {
+        animal,
+        dir,
+        startX,
+        endX,
+        yFrac: lanes[i % lanes.length],
+        amp: 14 + (i % 3) * 8,
+        freq: 2.2 + (i % 4) * 0.45,
+        phase: i * 1.1,
+        size: baseSize * (0.88 + (i % 3) * 0.14),
+        color: colors[i % colors.length],
+        delay: (i % 4) * 0.08
+      };
+    });
+
+    const DURATION = 2250; // quick ~2.25s flyby
+    const startTime = performance.now();
+    let rafId = null;
+    let dismissed = false;
+
+    function dismissSplash() {
+      if (dismissed) return;
+      dismissed = true;
+      splashScreen.classList.add('fade-out');
+      window.removeEventListener('resize', resizeSplash);
+      setTimeout(() => {
+        cancelAnimationFrame(rafId);
+        splashScreen.classList.add('hidden');
+      }, 480);
+    }
+
+    splashScreen.addEventListener('click', dismissSplash);
+
+    function drawTrailStar(x, y, r, color, alpha) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x - r, y);
+      ctx.lineTo(x + r, y);
+      ctx.moveTo(x, y - r);
+      ctx.lineTo(x, y + r);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function frame(now) {
+      const elapsed = now - startTime;
+      const tNorm = elapsed / DURATION;
+
+      ctx.clearRect(0, 0, viewW, viewH);
+
+      flyers.forEach((f) => {
+        const localT = (tNorm - f.delay) / (1 - f.delay * 0.65);
+        if (localT < -0.05 || localT > 1.15) return;
+
+        const x = f.startX + (f.endX - f.startX) * localT;
+        const y = viewH * f.yFrac + Math.sin(localT * Math.PI * f.freq + f.phase) * f.amp;
+        const tilt = Math.cos(localT * Math.PI * f.freq + f.phase) * 0.16 * f.dir;
+
+        // Cute trailing chalk sparkles behind each flying stick-figure animal
+        drawTrailStar(x - f.dir * f.size * 1.35, y + 6, 5, f.color, 0.72);
+        drawTrailStar(x - f.dir * f.size * 2.05, y - 8, 3.5, '#FFD93D', 0.5);
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(tilt);
+        window.drawSpiritAnimal(
+          ctx,
+          f.animal,
+          { cx: 0, cy: 0, rx: f.size, ry: f.size * 1.15 },
+          { color: f.color, progress: 1, baseLineWidth: Math.max(2.2, f.size * 0.075) }
+        );
+        ctx.restore();
+      });
+
+      if (elapsed >= DURATION && !dismissed) {
+        dismissSplash();
+      }
+      if (!splashScreen.classList.contains('hidden')) {
+        rafId = requestAnimationFrame(frame);
+      }
+    }
+
+    rafId = requestAnimationFrame(frame);
+  }
+
   // --- Initialize App ---
   initLanguageDropdown();
   initAnimalPicker();
   applyLanguage(state.lang);
   initPullToRefresh();
+  initSplashScreen();
   startCamera();
 })();

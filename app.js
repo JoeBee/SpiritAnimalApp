@@ -78,6 +78,8 @@
   const fullscreenModal = document.getElementById('fullscreenModal');
   const fullscreenImage = document.getElementById('fullscreenImage');
   const closeFullscreenBtn = document.getElementById('closeFullscreenBtn');
+  const fullscreenCopyBtn = document.getElementById('fullscreenCopyBtn');
+  const fullscreenCopyLabel = document.getElementById('fullscreenCopyLabel');
   const colorDots = Array.from(document.querySelectorAll('.color-dot'));
   const languageSelects = [
     document.getElementById('headerLanguageSelect'),
@@ -195,6 +197,7 @@
     if (shareModalTitle) shareModalTitle.textContent = `🦄 ${d.savePic}`;
     if (sharePhotoLabel) sharePhotoLabel.textContent = d.shareBtn;
     if (copyShareLabel) copyShareLabel.textContent = d.copyBtn;
+    if (fullscreenCopyLabel) fullscreenCopyLabel.textContent = d.copyBtn;
     if (downloadPhotoLabel) downloadPhotoLabel.textContent = d.downloadPhotoBtn;
     if (photosBtnLabel) photosBtnLabel.textContent = d.photosBtn;
     if (flipCameraLabel) flipCameraLabel.textContent = d.flipCamera;
@@ -629,16 +632,41 @@
   let pinchStart = null;
   let topLeftTapStart = null;
 
+  async function preparePendingExport() {
+    const { outCanvas, payload } = renderExportCanvas();
+    const filename = `spirit-animal-${state.currentAnimal.id}.png`;
+    const blob = await new Promise((resolve) => outCanvas.toBlob(resolve, 'image/png'));
+    if (!blob) return null;
+    const file = new File([blob], filename, { type: 'image/png' });
+    const dataUrl = outCanvas.toDataURL('image/png');
+    pendingExport = { blob, file, dataUrl, filename, payload };
+    return pendingExport;
+  }
+
   function openFullscreenImage() {
     if (!fullscreenModal || !fullscreenImage) return;
     playPop();
     renderFrame(1);
     fullscreenImage.src = resultCanvas.toDataURL('image/png');
     fullscreenModal.classList.remove('hidden');
+    // Pre-build a fresh share card (with text, link & QR) so tapping Copy is instant
+    pendingExport = null;
+    preparePendingExport().catch(() => {});
   }
 
   function closeFullscreenImage() {
     if (fullscreenModal) fullscreenModal.classList.add('hidden');
+  }
+
+  if (fullscreenCopyBtn) {
+    fullscreenCopyBtn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      playPop();
+      const exp = pendingExport || (await preparePendingExport());
+      if (!exp) return;
+      const result = await tryCopyImageCard(exp.blob, exp.payload, exp.dataUrl);
+      if (result) showToast(getDict().toastCopied);
+    });
   }
 
   if (expandImageBtn) {
@@ -1065,23 +1093,16 @@
   async function handleSavePicture() {
     playMagicChime();
 
-    const { outCanvas, payload } = renderExportCanvas();
-    const filename = `spirit-animal-${state.currentAnimal.id}.png`;
-
-    const blob = await new Promise((resolve) => outCanvas.toBlob(resolve, 'image/png'));
-    if (!blob) {
+    const exp = await preparePendingExport();
+    if (!exp) {
       showToast(getDict().toastSaveErr);
       return;
     }
 
-    const file = new File([blob], filename, { type: 'image/png' });
-    const dataUrl = outCanvas.toDataURL('image/png');
-    pendingExport = { blob, file, dataUrl, filename, payload };
-
     if (shareModal) shareModal.classList.remove('hidden');
 
     // Automatically copy the share card image + rich text to the clipboard
-    tryCopyImageCard(blob, payload, dataUrl);
+    tryCopyImageCard(exp.blob, exp.payload, exp.dataUrl);
   }
 
   // Share Modal Button Handlers (synchronous user gestures for iOS/Android Web Share!)

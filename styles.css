@@ -1000,27 +1000,6 @@ html, body {
   transform: scale(0.92);
 }
 
-.share-caption-box {
-  width: 100%;
-  font-family: inherit;
-  font-size: 0.86rem;
-  font-weight: 700;
-  line-height: 1.38;
-  color: var(--ink);
-  background: #FFFFFF;
-  border: 2px solid #DDD0FF;
-  border-radius: 14px;
-  padding: 10px;
-  resize: none;
-  user-select: text;
-  -webkit-user-select: text;
-}
-
-.share-caption-box:focus {
-  outline: none;
-  border-color: var(--purple);
-}
-
 .share-btn-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

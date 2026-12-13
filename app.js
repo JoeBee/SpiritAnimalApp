@@ -68,11 +68,10 @@
   const shareModal = document.getElementById('shareModal');
   const shareModalTitle = document.getElementById('shareModalTitle');
   const closeShareBtn = document.getElementById('closeShareBtn');
-  const shareCaptionBox = document.getElementById('shareCaptionBox');
   const sharePhotoBtn = document.getElementById('sharePhotoBtn');
   const sharePhotoLabel = document.getElementById('sharePhotoLabel');
-  const shareLinkBtn = document.getElementById('shareLinkBtn');
-  const shareLinkLabel = document.getElementById('shareLinkLabel');
+  const copyShareBtn = document.getElementById('copyShareBtn');
+  const copyShareLabel = document.getElementById('copyShareLabel');
   const downloadPhotoBtn = document.getElementById('downloadPhotoBtn');
   const downloadPhotoLabel = document.getElementById('downloadPhotoLabel');
   const colorDots = Array.from(document.querySelectorAll('.color-dot'));
@@ -190,8 +189,8 @@
     newPhotoLabelEl.textContent = d.newPhoto;
     savePicLabelEl.textContent = d.savePic;
     if (shareModalTitle) shareModalTitle.textContent = `🦄 ${d.savePic}`;
-    if (sharePhotoLabel) sharePhotoLabel.textContent = d.sharePhotoBtn;
-    if (shareLinkLabel) shareLinkLabel.textContent = d.shareLinkBtn;
+    if (sharePhotoLabel) sharePhotoLabel.textContent = d.shareBtn;
+    if (copyShareLabel) copyShareLabel.textContent = d.copyBtn;
     if (downloadPhotoLabel) downloadPhotoLabel.textContent = d.downloadPhotoBtn;
     if (photosBtnLabel) photosBtnLabel.textContent = d.photosBtn;
     if (flipCameraLabel) flipCameraLabel.textContent = d.flipCamera;
@@ -891,10 +890,9 @@
     const file = new File([blob], filename, { type: 'image/png' });
     pendingExport = { blob, file, filename, payload };
 
-    if (shareCaptionBox) shareCaptionBox.value = payload.text;
     if (shareModal) shareModal.classList.remove('hidden');
 
-    // Auto-copy caption so users can immediately Paste into any social app
+    // Auto-copy clean share text so it's ready to paste if needed
     tryCopyCaption(payload.text);
   }
 
@@ -916,12 +914,12 @@
     sharePhotoBtn.addEventListener('click', async () => {
       if (!pendingExport) return;
       const d = getDict();
-      const caption = ((shareCaptionBox && shareCaptionBox.value) || pendingExport.payload.text).trim();
+      const caption = pendingExport.payload.text;
       // Keep caption copied quietly as backup if a target app strips text on image shares
       tryCopyCaption(caption);
 
       if (navigator.share) {
-        // Pass text (containing the single link) + files — no separate `url` so the link is NEVER duplicated
+        // Pass text (containing the single link, no OMG, no hashtags) + files
         const shareData = {
           title: pendingExport.payload.title,
           text: caption,
@@ -943,36 +941,19 @@
     });
   }
 
-  if (shareLinkBtn) {
-    shareLinkBtn.addEventListener('click', async () => {
+  if (copyShareBtn) {
+    copyShareBtn.addEventListener('click', async () => {
       if (!pendingExport) return;
-      const d = getDict();
-      const raw = ((shareCaptionBox && shareCaptionBox.value) || pendingExport.payload.text).trim();
-      // Remove URL from `text` when passing `url` separately so the link appears exactly once
-      const textWithoutUrl = raw.split(pendingExport.payload.url).join('').trim();
-      if (navigator.share) {
-        try {
-          await navigator.share({
-            title: pendingExport.payload.title,
-            text: textWithoutUrl || pendingExport.payload.messageOnly,
-            url: pendingExport.payload.url
-          });
-          showToast(d.toastShared);
-          return;
-        } catch (err) {
-          if (err && err.name === 'AbortError') return;
-        }
-      }
-      const ok = await tryCopyCaption(raw);
-      if (ok) showToast(d.toastCopied);
+      playPop();
+      const ok = await tryCopyCaption(pendingExport.payload.text);
+      if (ok) showToast(getDict().toastCopied);
     });
   }
 
   if (downloadPhotoBtn) {
     downloadPhotoBtn.addEventListener('click', async () => {
       playPop();
-      const caption = (shareCaptionBox && shareCaptionBox.value) || (pendingExport && pendingExport.payload.text) || '';
-      const copied = await tryCopyCaption(caption);
+      const copied = pendingExport ? await tryCopyCaption(pendingExport.payload.text) : false;
       downloadPendingPhoto(copied);
     });
   }

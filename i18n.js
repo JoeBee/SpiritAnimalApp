@@ -954,24 +954,24 @@
   };
 
   const SHARE_MODAL_UI = {
-    en: ['Save / Share', 'Share Photo', 'Copy Text', 'Share Link', 'Save Photo', 'Caption auto-copies — just Paste if an app only attaches the photo!', 'Caption copied!'],
-    es: ['Guardar / Compartir', 'Compartir Foto', 'Copiar Texto', 'Compartir Enlace', 'Guardar Foto', '¡El texto se copia solo — solo Pega si la app solo sube la foto!', '¡Texto copiado!'],
-    fr: ['Sauver / Partager', 'Partager Photo', 'Copier Texte', 'Partager Lien', 'Sauver Photo', 'La légende est copiée — collez-la si l’app ne prend que la photo !', 'Texte copié !'],
-    de: ['Speichern / Teilen', 'Foto teilen', 'Text kopieren', 'Link teilen', 'Foto speichern', 'Text wird kopiert — einfach einfügen, falls die App nur das Foto nimmt!', 'Text kopiert!'],
-    it: ['Salva / Condividi', 'Condividi Foto', 'Copia Testo', 'Condividi Link', 'Salva Foto', 'Il testo viene copiato — incollalo se l’app allega solo la foto!', 'Testo copiato!'],
-    pt: ['Salvar / Compartilhar', 'Enviar Foto', 'Copiar Texto', 'Enviar Link', 'Salvar Foto', 'A legenda é copiada — só colar se o app enviar apenas a foto!', 'Texto copiado!'],
-    ja: ['ほぞん / シェア', 'しゃしんシェア', 'ぶんコピー', 'リンクシェア', 'しゃしんほぞん', 'ぶんしょうはコピーずみ！しゃしんだけのときははりつけてね！', 'コピーしたよ！'],
-    ko: ['저장 / 공유', '사진 공유', '문구 복사', '링크 공유', '사진 저장', '문구가 자동 복사돼요 — 사진만 올라가면 붙여넣기 하세요!', '문구를 복사했어요!'],
-    zh: ['保存 / 分享', '分享照片', '复制文案', '分享链接', '保存照片', '文案已自动复制——如果应用只附带图片，直接粘贴即可！', '文案已复制！'],
-    'zh-TW': ['儲存 / 分享', '分享照片', '複製文案', '分享連結', '儲存照片', '文案已自動複製——如果應用只附帶圖片，直接貼上即可！', '文案已複製！'],
-    vi: ['Lưu / Chia sẻ', 'Chia sẻ Ảnh', 'Chép Chữ', 'Chia sẻ Link', 'Lưu Ảnh', 'Lời nhắn tự động sao chép — chỉ cần Dán nếu ứng dụng chỉ lấy ảnh!', 'Đã sao chép lời nhắn!'],
-    th: ['บันทึก / แชร์', 'แชร์รูปภาพ', 'คัดลอกข้อความ', 'แชร์ลิงก์', 'บันทึกรูป', 'คัดลอกข้อความให้อัตโนมัติ — กดวางได้เลยถ้าแอปแนบแค่รูป!', 'คัดลอกข้อความแล้ว!'],
-    id: ['Simpan / Bagikan', 'Bagikan Foto', 'Salin Teks', 'Bagikan Link', 'Simpan Foto', 'Teks otomatis disalin — tinggal Tempel jika aplikasi hanya mengirim foto!', 'Teks disalin!'],
-    ms: ['Simpan / Kongsi', 'Kongsi Gambar', 'Salin Teks', 'Kongsi Pautan', 'Simpan Gambar', 'Teks disalin automatik — cuma Tampal jika aplikasi hanya hantar gambar!', 'Teks disalin!'],
-    tl: ['I-save / I-share', 'I-share Pic', 'Kopyahin', 'I-share Link', 'I-save Pic', 'Awtomatikong kinokopya ang caption — i-Paste lang kung larawan lang ang nailagay!', 'Nakopya na ang text!'],
-    my: ['သိမ်း / မျှဝေ', 'ဓာတ်ပုံမျှဝေ', 'စာကူးမယ်', 'လင့်ခ်မျှဝေ', 'ဓာတ်ပုံသိမ်း', 'စာသားကို အလိုအလျောက်ကူးပြီးပါပြီ — ဓာတ်ပုံပဲပါရင် Paste လုပ်ပါ!', 'စာသားကူးပြီးပါပြီ!'],
-    km: ['រក្សាទុក / ចែករំលែក', 'ចែករំលែករូប', 'ចម្លងអត្ថបទ', 'ចែករំលែកតំណ', 'រក្សាទុករូប', 'អត្ថបទត្រូវបានចម្លងដោយស្វ័យប្រវត្តិ — គ្រាន់តែបិទភ្ជាប់បើកម្មវិធីភ្ជាប់តែរូប!', 'បានចម្លងអត្ថបទ!'],
-    lo: ['ບັນທຶກ / ແຊຣ໌', 'ແຊຣ໌ຮູບ', 'ຄັດລອກຂໍ້ຄວາມ', 'ແຊຣ໌ລິ້ງ', 'ບັນທຶກຮູບ', 'ຄັດລອກຂໍ້ຄວາມອັດຕະໂນມັດແລ້ວ — ກົດວາງໄດ້ເລີຍຖ້າແອັບແນບແຕ່ຮູບ!', 'ຄັດລອກຂໍ້ຄວາມແລ້ວ!']
+    en: ['Save / Share', 'Share', 'Copy', 'Save Photo', 'Copied!'],
+    es: ['Guardar / Compartir', 'Compartir', 'Copiar', 'Guardar Foto', '¡Copiado!'],
+    fr: ['Sauver / Partager', 'Partager', 'Copier', 'Sauver Photo', 'Copié !'],
+    de: ['Speichern / Teilen', 'Teilen', 'Kopieren', 'Foto speichern', 'Kopiert!'],
+    it: ['Salva / Condividi', 'Condividi', 'Copia', 'Salva Foto', 'Copiato!'],
+    pt: ['Salvar / Compartilhar', 'Compartilhar', 'Copiar', 'Salvar Foto', 'Copiado!'],
+    ja: ['ほぞん / シェア', 'シェア', 'コピー', 'しゃしんほぞん', 'コピーしたよ！'],
+    ko: ['저장 / 공유', '공유', '복사', '사진 저장', '복사했어요!'],
+    zh: ['保存 / 分享', '分享', '复制', '保存照片', '已复制！'],
+    'zh-TW': ['儲存 / 分享', '分享', '複製', '儲存照片', '已複製！'],
+    vi: ['Lưu / Chia sẻ', 'Chia sẻ', 'Sao chép', 'Lưu Ảnh', 'Đã sao chép!'],
+    th: ['บันทึก / แชร์', 'แชร์', 'คัดลอก', 'บันทึกรูป', 'คัดลอกแล้ว!'],
+    id: ['Simpan / Bagikan', 'Bagikan', 'Salin', 'Simpan Foto', 'Disalin!'],
+    ms: ['Simpan / Kongsi', 'Kongsi', 'Salin', 'Simpan Gambar', 'Disalin!'],
+    tl: ['I-save / I-share', 'I-share', 'Kopyahin', 'I-save Pic', 'Nakopya na!'],
+    my: ['သိမ်း / မျှဝေ', 'မျှဝေ', 'ကူးယူ', 'ဓာတ်ပုံသိမ်း', 'ကူးယူပြီးပါပြီ!'],
+    km: ['រក្សាទុក / ចែករំលែក', 'ចែករំលែក', 'ចម្លង', 'រក្សាទុករូប', 'បានចម្លង!'],
+    lo: ['ບັນທຶກ / ແຊຣ໌', 'ແຊຣ໌', 'ຄັດລອກ', 'ບັນທຶກຮູບ', 'ຄັດລອກແລ້ວ!']
   };
 
   Object.keys(TRANSLATIONS).forEach((code) => {
@@ -992,12 +992,10 @@
     TRANSLATIONS[code].toastSavedCopied = sh[1];
     const sm = SHARE_MODAL_UI[code] || SHARE_MODAL_UI.en;
     TRANSLATIONS[code].savePic = sm[0];
-    TRANSLATIONS[code].sharePhotoBtn = sm[1];
-    TRANSLATIONS[code].copyCaptionBtn = sm[2];
-    TRANSLATIONS[code].shareLinkBtn = sm[3];
-    TRANSLATIONS[code].downloadPhotoBtn = sm[4];
-    TRANSLATIONS[code].shareTip = sm[5];
-    TRANSLATIONS[code].toastCopied = sm[6];
+    TRANSLATIONS[code].shareBtn = sm[1];
+    TRANSLATIONS[code].copyBtn = sm[2];
+    TRANSLATIONS[code].downloadPhotoBtn = sm[3];
+    TRANSLATIONS[code].toastCopied = sm[4];
   });
 
   global.SPIRIT_TRANSLATIONS = TRANSLATIONS;

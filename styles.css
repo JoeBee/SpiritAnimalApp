@@ -690,6 +690,15 @@ html, body {
   box-shadow: 0 1px 0 var(--purple-dark);
 }
 
+/* Top-Left Expand Button over Canvas */
+.expand-btn {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  z-index: 4;
+  font-size: 1.05rem;
+}
+
 /* Fit Toolbar over Canvas */
 .fit-toolbar {
   position: absolute;
@@ -1010,6 +1019,66 @@ html, body {
 .share-btn-grid .big-btn {
   font-size: 0.84rem;
   padding: 10px 6px;
+}
+
+/* Full-Size Image Lightbox Modal */
+.fullscreen-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 180;
+  background: rgba(16, 11, 38, 0.94);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(14px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom));
+  animation: fadeInFast 0.18s ease-out;
+}
+
+@keyframes fadeInFast {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.fullscreen-image {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 16px;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.6);
+  border: 3px solid rgba(255, 226, 154, 0.75);
+  animation: zoomFullIn 0.22s cubic-bezier(0.22, 1.25, 0.36, 1);
+}
+
+@keyframes zoomFullIn {
+  from { transform: scale(0.82); opacity: 0.4; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.fullscreen-close-btn {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  right: 14px;
+  z-index: 185;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  background: rgba(42, 35, 86, 0.85);
+  color: #FFFDF7;
+  font-size: 1.25rem;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.fullscreen-close-btn:active {
+  transform: scale(0.92);
 }
 
 /* Toast Notification */

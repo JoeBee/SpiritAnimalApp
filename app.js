@@ -74,6 +74,10 @@
   const copyShareLabel = document.getElementById('copyShareLabel');
   const downloadPhotoBtn = document.getElementById('downloadPhotoBtn');
   const downloadPhotoLabel = document.getElementById('downloadPhotoLabel');
+  const expandImageBtn = document.getElementById('expandImageBtn');
+  const fullscreenModal = document.getElementById('fullscreenModal');
+  const fullscreenImage = document.getElementById('fullscreenImage');
+  const closeFullscreenBtn = document.getElementById('closeFullscreenBtn');
   const colorDots = Array.from(document.querySelectorAll('.color-dot'));
   const languageSelects = [
     document.getElementById('headerLanguageSelect'),
@@ -623,6 +627,47 @@
   const activePointers = new Map();
   let dragStart = null;
   let pinchStart = null;
+  let topLeftTapStart = null;
+
+  function openFullscreenImage() {
+    if (!fullscreenModal || !fullscreenImage) return;
+    playPop();
+    renderFrame(1);
+    fullscreenImage.src = resultCanvas.toDataURL('image/png');
+    fullscreenModal.classList.remove('hidden');
+  }
+
+  function closeFullscreenImage() {
+    if (fullscreenModal) fullscreenModal.classList.add('hidden');
+  }
+
+  if (expandImageBtn) {
+    expandImageBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openFullscreenImage();
+    });
+  }
+
+  if (closeFullscreenBtn) {
+    closeFullscreenBtn.addEventListener('click', () => {
+      playPop();
+      closeFullscreenImage();
+    });
+  }
+
+  if (fullscreenModal) {
+    fullscreenModal.addEventListener('click', (e) => {
+      if (e.target === fullscreenModal || e.target === fullscreenImage) {
+        closeFullscreenImage();
+      }
+    });
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && fullscreenModal && !fullscreenModal.classList.contains('hidden')) {
+      closeFullscreenImage();
+    }
+  });
 
   function canvasCoordsFromEvent(e) {
     const rect = resultCanvas.getBoundingClientRect();
@@ -654,7 +699,11 @@
     if (activePointers.size === 1) {
       dragStart = { x: pt.x, y: pt.y, cx: state.face.cx, cy: state.face.cy };
       pinchStart = null;
+      topLeftTapStart = (pt.x <= CANVAS_W * 0.26 && pt.y <= CANVAS_H * 0.22)
+        ? { id: e.pointerId, x: pt.x, y: pt.y }
+        : null;
     } else if (activePointers.size === 2) {
+      topLeftTapStart = null;
       const pts = Array.from(activePointers.values());
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
       pinchStart = {
@@ -676,6 +725,9 @@
 
     if (activePointers.size === 1 && dragStart) {
       const pt = activePointers.get(e.pointerId);
+      if (topLeftTapStart && Math.hypot(pt.x - topLeftTapStart.x, pt.y - topLeftTapStart.y) > 14) {
+        topLeftTapStart = null;
+      }
       state.face.cx = dragStart.cx + (pt.x - dragStart.x);
       state.face.cy = dragStart.cy + (pt.y - dragStart.y);
       clampFace();
@@ -699,6 +751,13 @@
   });
 
   function clearPointer(e) {
+    const wasTopLeftTap = Boolean(
+      e.type === 'pointerup' &&
+      topLeftTapStart &&
+      topLeftTapStart.id === e.pointerId
+    );
+    topLeftTapStart = null;
+
     activePointers.delete(e.pointerId);
     if (activePointers.size === 1) {
       const remaining = Array.from(activePointers.values())[0];
@@ -707,6 +766,10 @@
     } else if (activePointers.size === 0) {
       dragStart = null;
       pinchStart = null;
+    }
+
+    if (wasTopLeftTap) {
+      openFullscreenImage();
     }
   }
 

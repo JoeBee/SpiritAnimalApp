@@ -157,6 +157,9 @@
         <div class="viewport-frame result-frame">
           <canvas id="resultCanvas" width="750" height="1000"></canvas>
 
+          <!-- Top-Left Expand to Full Size Button -->
+          <button id="expandImageBtn" class="mini-btn expand-btn" type="button" aria-label="View full size" title="View full size">⛶</button>
+
           <!-- Compact Fit Controls (Drag canvas directly, or tap +/-) -->
           <div class="fit-toolbar" aria-label="Adjust sketch size and position">
             <button id="zoomOutBtn" class="mini-btn" type="button" aria-label="Make lines smaller" title="Smaller">➖</button>
@@ -215,6 +218,12 @@
           </button>
         </div>
       </div>
+    </div>
+
+    <!-- Full-Size Image Viewer Modal -->
+    <div id="fullscreenModal" class="fullscreen-modal hidden" role="dialog" aria-modal="true" aria-label="Full size Spirit Animal image">
+      <button id="closeFullscreenBtn" class="fullscreen-close-btn" type="button" aria-label="Close full size">✕</button>
+      <img id="fullscreenImage" class="fullscreen-image" alt="Full size Spirit Animal photo">
     </div>
 
     <!-- Toast feedback message -->

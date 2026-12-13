@@ -900,7 +900,7 @@
       progress: 1
     });
 
-    // 2) Draw storybook share card footer containing the multi-line message + link
+    // 2) Draw storybook share card footer containing the multi-line message + link + small QR code
     ctx.save();
     ctx.fillStyle = '#FFF9EC';
     ctx.fillRect(0, CANVAS_H, CANVAS_W, FOOTER_H);
@@ -908,6 +908,15 @@
     // Sunny gold divider stripe
     ctx.fillStyle = '#FFD93D';
     ctx.fillRect(0, CANVAS_H, CANVAS_W, 8);
+
+    const hasQR = Boolean(window.SPIRIT_QR && window.SPIRIT_QR.drawQRCode);
+    const qrBoxSize = 172;
+    const qrX = CANVAS_W - qrBoxSize - 20;
+    const qrY = CANVAS_H + 8 + Math.round((FOOTER_H - 8 - qrBoxSize) / 2);
+
+    // Text column sits cleanly to the left of the QR code (or full-width if QR unavailable)
+    const textCenterX = hasQR ? Math.round((qrX - 12) / 2) : CANVAS_W / 2;
+    const textMaxW = hasQR ? qrX - 36 : CANVAS_W - 48;
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -919,26 +928,26 @@
     const line3 = rawLines[2] || '';
 
     ctx.fillStyle = '#2A2356';
-    ctx.font = '900 27px ui-rounded, "Comic Sans MS", system-ui, sans-serif';
-    ctx.fillText(line1, CANVAS_W / 2, CANVAS_H + 42, CANVAS_W - 48);
+    ctx.font = '900 24px ui-rounded, "Comic Sans MS", system-ui, sans-serif';
+    ctx.fillText(line1, textCenterX, CANVAS_H + 42, textMaxW);
 
     ctx.fillStyle = '#5F5989';
-    ctx.font = '800 22px ui-rounded, "Comic Sans MS", system-ui, sans-serif';
-    ctx.fillText(line2, CANVAS_W / 2, CANVAS_H + 78, CANVAS_W - 48);
+    ctx.font = '800 19px ui-rounded, "Comic Sans MS", system-ui, sans-serif';
+    ctx.fillText(line2, textCenterX, CANVAS_H + 78, textMaxW);
 
     ctx.fillStyle = '#5B4BDF';
-    ctx.font = '900 22px ui-rounded, "Comic Sans MS", system-ui, sans-serif';
-    ctx.fillText(line3, CANVAS_W / 2, CANVAS_H + 114, CANVAS_W - 48);
+    ctx.font = '900 20px ui-rounded, "Comic Sans MS", system-ui, sans-serif';
+    ctx.fillText(line3, textCenterX, CANVAS_H + 114, textMaxW);
 
-    // Clean link pill at bottom of card
+    // Clean link pill under text
     const shortUrl = payload.url.replace(/^https?:\/\//, '').replace(/\/$/, '');
     const urlLabel = `🦄 ${shortUrl}`;
-    ctx.font = '900 22px ui-rounded, system-ui, sans-serif';
-    const pillW = Math.min(CANVAS_W - 64, ctx.measureText(urlLabel).width + 44);
-    const pillH = 44;
-    const pillX = (CANVAS_W - pillW) / 2;
+    ctx.font = '900 19px ui-rounded, system-ui, sans-serif';
+    const pillW = Math.min(textMaxW, ctx.measureText(urlLabel).width + 38);
+    const pillH = 42;
+    const pillX = textCenterX - pillW / 2;
     const pillY = CANVAS_H + FOOTER_H - pillH - 18;
-    const r = 22;
+    const r = 21;
 
     ctx.fillStyle = '#5B4BDF';
     ctx.beginPath();
@@ -955,7 +964,17 @@
     ctx.fill();
 
     ctx.fillStyle = '#FFFDF7';
-    ctx.fillText(urlLabel, CANVAS_W / 2, pillY + pillH / 2 + 1, pillW - 24);
+    ctx.fillText(urlLabel, textCenterX, pillY + pillH / 2 + 1, pillW - 22);
+
+    // Crisp scannable QR code on the right side of the footer (opens the app directly)
+    if (hasQR) {
+      try {
+        window.SPIRIT_QR.drawQRCode(ctx, payload.url, qrX, qrY, qrBoxSize, '#1F1A3D', '#FFFFFF');
+        ctx.strokeStyle = '#E5DCFF';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(qrX, qrY, qrBoxSize, qrBoxSize);
+      } catch (_) {}
+    }
     ctx.restore();
 
     return { outCanvas, copy, payload };

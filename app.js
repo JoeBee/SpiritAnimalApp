@@ -797,10 +797,34 @@
     }
   }
 
-  async function tryCopyImageCard(blob, fallbackText) {
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  async function tryCopyImageCard(blob, payload, dataUrl) {
     if (navigator.clipboard && navigator.clipboard.write && typeof window.ClipboardItem === 'function') {
-      // Pass ONLY image/png (as a Promise for Safari compatibility).
-      // Including text/plain in the same ClipboardItem causes phone text fields to paste ONLY text and drop the image!
+      // 1) Try image/png + text/html (rich apps paste image + clickable text; chat apps paste the image card instead of dropping it for text/plain)
+      if (dataUrl && payload) {
+        try {
+          const safeMsg = escapeHtml(payload.messageOnly);
+          const safeUrl = escapeHtml(payload.url);
+          const html = `<p>${safeMsg} <a href="${safeUrl}">${safeUrl}</a></p><img src="${dataUrl}" alt="${escapeHtml(payload.title)}">`;
+          const htmlBlob = new Blob([html], { type: 'text/html' });
+          await navigator.clipboard.write([
+            new window.ClipboardItem({
+              'image/png': Promise.resolve(blob),
+              'text/html': Promise.resolve(htmlBlob)
+            })
+          ]);
+          return 'image+html';
+        } catch (_) {}
+      }
+
+      // 2) Fallback: image/png only (Promise-wrapped for Safari compatibility)
       try {
         await navigator.clipboard.write([
           new window.ClipboardItem({ 'image/png': Promise.resolve(blob) })
@@ -808,7 +832,7 @@
         return 'image';
       } catch (_) {}
 
-      // Secondary attempt with direct Blob for older Chromium builds
+      // 3) Secondary attempt with direct Blob for older Chromium builds
       try {
         await navigator.clipboard.write([
           new window.ClipboardItem({ 'image/png': blob })
@@ -817,8 +841,8 @@
       } catch (_) {}
     }
 
-    // Fallback only if browser blocks image clipboard entirely
-    const ok = await tryCopyCaption(fallbackText);
+    // 4) Final fallback only if browser blocks image clipboard entirely
+    const ok = await tryCopyCaption((payload && payload.text) || '');
     return ok ? 'text' : false;
   }
 
@@ -963,12 +987,13 @@
     }
 
     const file = new File([blob], filename, { type: 'image/png' });
-    pendingExport = { blob, file, filename, payload };
+    const dataUrl = outCanvas.toDataURL('image/png');
+    pendingExport = { blob, file, dataUrl, filename, payload };
 
     if (shareModal) shareModal.classList.remove('hidden');
 
-    // Automatically copy the share card image to the clipboard no matter what
-    tryCopyImageCard(blob, payload.text);
+    // Automatically copy the share card image + rich text to the clipboard
+    tryCopyImageCard(blob, payload, dataUrl);
   }
 
   // Share Modal Button Handlers (synchronous user gestures for iOS/Android Web Share!)
@@ -1032,7 +1057,8 @@
     copyShareBtn.addEventListener('click', async () => {
       if (!pendingExport) return;
       playPop();
-      const result = await tryCopyImageCard(pendingExport.blob, pendingExport.payload.text);
+      // Copy ONLY to clipboard (never invokes navigator.share)
+      const result = await tryCopyImageCard(pendingExport.blob, pendingExport.payload, pendingExport.dataUrl);
       if (result) showToast(getDict().toastCopied);
     });
   }

@@ -195,7 +195,7 @@
     dragHint.textContent = d.dragHint;
     newPhotoLabelEl.textContent = d.newPhoto;
     savePicLabelEl.textContent = d.savePic;
-    if (shareModalTitle) shareModalTitle.textContent = `🦄 ${d.savePic}`;
+    if (shareModalTitle) shareModalTitle.textContent = `🦄 ${d.shareModalTitle}`;
     if (sharePhotoLabel) sharePhotoLabel.textContent = d.shareBtn;
     if (copyShareLabel) copyShareLabel.textContent = d.copyBtn;
     if (fullscreenCopyLabel) fullscreenCopyLabel.textContent = d.copyBtn;

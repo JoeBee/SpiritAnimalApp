@@ -74,6 +74,7 @@
   const copyShareLabel = document.getElementById('copyShareLabel');
   const downloadPhotoBtn = document.getElementById('downloadPhotoBtn');
   const downloadPhotoLabel = document.getElementById('downloadPhotoLabel');
+  const copyLinkTextBtn = document.getElementById('copyLinkTextBtn');
   const expandImageBtn = document.getElementById('expandImageBtn');
   const fullscreenModal = document.getElementById('fullscreenModal');
   const fullscreenImage = document.getElementById('fullscreenImage');
@@ -199,6 +200,7 @@
     if (copyShareLabel) copyShareLabel.textContent = d.copyBtn;
     if (fullscreenCopyLabel) fullscreenCopyLabel.textContent = d.copyBtn;
     if (downloadPhotoLabel) downloadPhotoLabel.textContent = d.downloadPhotoBtn;
+    if (copyLinkTextBtn) copyLinkTextBtn.textContent = d.copyLinkTextBtn;
     if (photosBtnLabel) photosBtnLabel.textContent = d.photosBtn;
     if (flipCameraLabel) flipCameraLabel.textContent = d.flipCamera;
     updateCameraModeUI();
@@ -1183,6 +1185,15 @@
       playPop();
       const copied = pendingExport ? await tryCopyCaption(pendingExport.payload.text) : false;
       downloadPendingPhoto(copied);
+    });
+  }
+
+  if (copyLinkTextBtn) {
+    copyLinkTextBtn.addEventListener('click', async () => {
+      if (!pendingExport) return;
+      playPop();
+      const ok = await tryCopyCaption(pendingExport.payload.text);
+      if (ok) showToast(getDict().toastCopied);
     });
   }
 

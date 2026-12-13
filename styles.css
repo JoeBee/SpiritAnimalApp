@@ -1021,6 +1021,26 @@ html, body {
   padding: 10px 6px;
 }
 
+.share-text-link {
+  align-self: center;
+  background: none;
+  border: none;
+  padding: 4px 8px;
+  margin-top: 2px;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--purple-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition: opacity 0.12s ease;
+}
+
+.share-text-link:active {
+  opacity: 0.65;
+}
+
 /* Full-Size Image Lightbox Modal */
 .fullscreen-modal {
   position: fixed;

@@ -954,24 +954,24 @@
   };
 
   const SHARE_MODAL_UI = {
-    en: ['Save or Share', 'Share', 'Save Photo', 'Copied!'],
-    es: ['Guardar o Compartir', 'Compartir', 'Guardar Foto', '¡Copiado!'],
-    fr: ['Sauver ou Partager', 'Partager', 'Sauver Photo', 'Copié !'],
-    de: ['Speichern oder Teilen', 'Teilen', 'Foto speichern', 'Kopiert!'],
-    it: ['Salva o Condividi', 'Condividi', 'Salva Foto', 'Copiato!'],
-    pt: ['Salvar ou Compartilhar', 'Compartilhar', 'Salvar Foto', 'Copiado!'],
-    ja: ['ほぞんかシェア', 'シェア', 'しゃしんほぞん', 'コピーしたよ！'],
-    ko: ['저장 또는 공유', '공유', '사진 저장', '복사했어요!'],
-    zh: ['保存或分享', '分享', '保存照片', '已复制！'],
-    'zh-TW': ['儲存或分享', '分享', '儲存照片', '已複製！'],
-    vi: ['Lưu hoặc Chia sẻ', 'Chia sẻ', 'Lưu Ảnh', 'Đã sao chép!'],
-    th: ['บันทึกหรือแชร์', 'แชร์', 'บันทึกรูป', 'คัดลอกแล้ว!'],
-    id: ['Simpan atau Bagikan', 'Bagikan', 'Simpan Foto', 'Disalin!'],
-    ms: ['Simpan atau Kongsi', 'Kongsi', 'Simpan Gambar', 'Disalin!'],
-    tl: ['I-save o I-share', 'I-share', 'I-save Pic', 'Nakopya na!'],
-    my: ['သိမ်း သို့ မျှဝေ', 'မျှဝေ', 'ဓာတ်ပုံသိမ်း', 'ကူးယူပြီးပါပြီ!'],
-    km: ['រក្សាទុក ឬ ចែករំលែក', 'ចែករំលែក', 'រក្សាទុករូប', 'បានចម្លង!'],
-    lo: ['ບັນທຶກ ຫຼື ແຊຣ໌', 'ແຊຣ໌', 'ບັນທຶກຮູບ', 'ຄັດລອກແລ້ວ!']
+    en: ['Save or Share', 'Share', 'Copy', 'Save', 'Copied!'],
+    es: ['Guardar o Compartir', 'Compartir', 'Copiar', 'Guardar', '¡Copiado!'],
+    fr: ['Sauver ou Partager', 'Partager', 'Copier', 'Sauver', 'Copié !'],
+    de: ['Speichern oder Teilen', 'Teilen', 'Kopieren', 'Speichern', 'Kopiert!'],
+    it: ['Salva o Condividi', 'Condividi', 'Copia', 'Salva', 'Copiato!'],
+    pt: ['Salvar ou Compartilhar', 'Compartilhar', 'Copiar', 'Salvar', 'Copiado!'],
+    ja: ['ほぞんかシェア', 'シェア', 'コピー', 'ほぞん', 'コピーしたよ！'],
+    ko: ['저장 또는 공유', '공유', '복사', '저장', '복사했어요!'],
+    zh: ['保存或分享', '分享', '复制', '保存', '已复制！'],
+    'zh-TW': ['儲存或分享', '分享', '複製', '儲存', '已複製！'],
+    vi: ['Lưu hoặc Chia sẻ', 'Chia sẻ', 'Chép', 'Lưu', 'Đã sao chép!'],
+    th: ['บันทึกหรือแชร์', 'แชร์', 'คัดลอก', 'บันทึก', 'คัดลอกแล้ว!'],
+    id: ['Simpan atau Bagikan', 'Bagikan', 'Salin', 'Simpan', 'Disalin!'],
+    ms: ['Simpan atau Kongsi', 'Kongsi', 'Salin', 'Simpan', 'Disalin!'],
+    tl: ['I-save o I-share', 'I-share', 'Kopya', 'I-save', 'Nakopya na!'],
+    my: ['သိမ်း သို့ မျှဝေ', 'မျှဝေ', 'ကူးယူ', 'သိမ်း', 'ကူးယူပြီးပါပြီ!'],
+    km: ['រក្សាទុក ឬ ចែករំលែក', 'ចែករំលែក', 'ចម្លង', 'រក្សាទុក', 'បានចម្លង!'],
+    lo: ['ບັນທຶກ ຫຼື ແຊຣ໌', 'ແຊຣ໌', 'ຄັດລອກ', 'ບັນທຶກ', 'ຄັດລອກແລ້ວ!']
   };
 
   Object.keys(TRANSLATIONS).forEach((code) => {
@@ -993,8 +993,9 @@
     const sm = SHARE_MODAL_UI[code] || SHARE_MODAL_UI.en;
     TRANSLATIONS[code].savePic = sm[0];
     TRANSLATIONS[code].shareBtn = sm[1];
-    TRANSLATIONS[code].downloadPhotoBtn = sm[2];
-    TRANSLATIONS[code].toastCopied = sm[3];
+    TRANSLATIONS[code].copyBtn = sm[2];
+    TRANSLATIONS[code].downloadPhotoBtn = sm[3];
+    TRANSLATIONS[code].toastCopied = sm[4];
   });
 
   global.SPIRIT_TRANSLATIONS = TRANSLATIONS;

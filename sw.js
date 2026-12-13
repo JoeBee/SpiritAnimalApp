@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spirit-animal-snap-v23';
+const CACHE_NAME = 'spirit-animal-snap-v24';
 const ASSETS = [
   './',
   './index.html',

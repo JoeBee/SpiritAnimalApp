@@ -70,6 +70,8 @@
   const closeShareBtn = document.getElementById('closeShareBtn');
   const sharePhotoBtn = document.getElementById('sharePhotoBtn');
   const sharePhotoLabel = document.getElementById('sharePhotoLabel');
+  const copyShareBtn = document.getElementById('copyShareBtn');
+  const copyShareLabel = document.getElementById('copyShareLabel');
   const downloadPhotoBtn = document.getElementById('downloadPhotoBtn');
   const downloadPhotoLabel = document.getElementById('downloadPhotoLabel');
   const colorDots = Array.from(document.querySelectorAll('.color-dot'));
@@ -188,6 +190,7 @@
     savePicLabelEl.textContent = d.savePic;
     if (shareModalTitle) shareModalTitle.textContent = `🦄 ${d.savePic}`;
     if (sharePhotoLabel) sharePhotoLabel.textContent = d.shareBtn;
+    if (copyShareLabel) copyShareLabel.textContent = d.copyBtn;
     if (downloadPhotoLabel) downloadPhotoLabel.textContent = d.downloadPhotoBtn;
     if (photosBtnLabel) photosBtnLabel.textContent = d.photosBtn;
     if (flipCameraLabel) flipCameraLabel.textContent = d.flipCamera;
@@ -1060,6 +1063,15 @@
       } else {
         downloadPendingPhoto(false);
       }
+    });
+  }
+
+  if (copyShareBtn) {
+    copyShareBtn.addEventListener('click', async () => {
+      if (!pendingExport) return;
+      playPop();
+      const result = await tryCopyImageCard(pendingExport.blob, pendingExport.payload, pendingExport.dataUrl);
+      if (result) showToast(getDict().toastCopied);
     });
   }
 

@@ -761,7 +761,7 @@
   function buildSocialSharePayload(animal, copy) {
     const d = getDict();
     const shareUrl = getShareUrl();
-    const messageOnly = (d.shareHype || 'My Spirit Animal is {emoji} {title} — {desc} Find out yours!')
+    const messageOnly = (d.shareHype || 'My Spirit Animal is {emoji} {title} 🐾\n— {desc}\n✨ Find out yours!')
       .replace('{emoji}', animal.emoji)
       .replace('{title}', copy.title)
       .replace('{desc}', copy.description);
@@ -810,9 +810,9 @@
       // 1) Try image/png + text/html (rich apps paste image + clickable text; chat apps paste the image card instead of dropping it for text/plain)
       if (dataUrl && payload) {
         try {
-          const safeMsg = escapeHtml(payload.messageOnly);
+          const safeMsgHtml = escapeHtml(payload.messageOnly).replace(/\n/g, '<br>');
           const safeUrl = escapeHtml(payload.url);
-          const html = `<p>${safeMsg} <a href="${safeUrl}">${safeUrl}</a></p><img src="${dataUrl}" alt="${escapeHtml(payload.title)}">`;
+          const html = `<p>${safeMsgHtml}<br><a href="${safeUrl}">${safeUrl}</a></p><img src="${dataUrl}" alt="${escapeHtml(payload.title)}">`;
           const htmlBlob = new Blob([html], { type: 'text/html' });
           await navigator.clipboard.write([
             new window.ClipboardItem({
@@ -887,7 +887,7 @@
     const copy = getAnimalCopy(state.currentAnimal);
     const payload = buildSocialSharePayload(state.currentAnimal, copy);
 
-    const FOOTER_H = 180;
+    const FOOTER_H = 216;
     const outCanvas = document.createElement('canvas');
     outCanvas.width = CANVAS_W;
     outCanvas.height = CANVAS_H + FOOTER_H;
@@ -900,8 +900,7 @@
       progress: 1
     });
 
-    // 2) Draw storybook share card footer containing the friendly text + link
-    //    so BOTH Copy and Share always include the exact same image + message everywhere
+    // 2) Draw storybook share card footer containing the multi-line message + link
     ctx.save();
     ctx.fillStyle = '#FFF9EC';
     ctx.fillRect(0, CANVAS_H, CANVAS_W, FOOTER_H);
@@ -913,26 +912,33 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    // Friendly message text (wrapped cleanly up to 2 lines)
-    ctx.fillStyle = '#2A2356';
-    ctx.font = '800 24px ui-rounded, "Comic Sans MS", system-ui, sans-serif';
-    const msgLines = wrapCanvasText(ctx, payload.messageOnly, CANVAS_W - 60, 2);
-    if (msgLines.length === 1) {
-      ctx.fillText(msgLines[0], CANVAS_W / 2, CANVAS_H + 68);
-    } else {
-      ctx.fillText(msgLines[0], CANVAS_W / 2, CANVAS_H + 52);
-      ctx.fillText(msgLines[1], CANVAS_W / 2, CANVAS_H + 86);
-    }
+    // Render each explicit newline cleanly (headline, em-dash description, friendly call-to-action)
+    const rawLines = payload.messageOnly.split('\n').filter(Boolean);
+    const line1 = rawLines[0] || '';
+    const line2 = rawLines[1] || '';
+    const line3 = rawLines[2] || '';
 
-    // Clean clickable-looking link pill at bottom of card
+    ctx.fillStyle = '#2A2356';
+    ctx.font = '900 27px ui-rounded, "Comic Sans MS", system-ui, sans-serif';
+    ctx.fillText(line1, CANVAS_W / 2, CANVAS_H + 42, CANVAS_W - 48);
+
+    ctx.fillStyle = '#5F5989';
+    ctx.font = '800 22px ui-rounded, "Comic Sans MS", system-ui, sans-serif';
+    ctx.fillText(line2, CANVAS_W / 2, CANVAS_H + 78, CANVAS_W - 48);
+
+    ctx.fillStyle = '#5B4BDF';
+    ctx.font = '900 22px ui-rounded, "Comic Sans MS", system-ui, sans-serif';
+    ctx.fillText(line3, CANVAS_W / 2, CANVAS_H + 114, CANVAS_W - 48);
+
+    // Clean link pill at bottom of card
     const shortUrl = payload.url.replace(/^https?:\/\//, '').replace(/\/$/, '');
     const urlLabel = `🦄 ${shortUrl}`;
     ctx.font = '900 22px ui-rounded, system-ui, sans-serif';
     const pillW = Math.min(CANVAS_W - 64, ctx.measureText(urlLabel).width + 44);
-    const pillH = 42;
+    const pillH = 44;
     const pillX = (CANVAS_W - pillW) / 2;
     const pillY = CANVAS_H + FOOTER_H - pillH - 18;
-    const r = 21;
+    const r = 22;
 
     ctx.fillStyle = '#5B4BDF';
     ctx.beginPath();

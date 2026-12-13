@@ -954,24 +954,24 @@
   };
 
   const SHARE_MODAL_UI = {
-    en: ['Save or Share', 'Share', 'Copy', 'Save', 'Copied!', 'Copy link text'],
-    es: ['Guardar o Compartir', 'Compartir', 'Copiar', 'Guardar', '¡Copiado!', 'Copiar texto del enlace'],
-    fr: ['Sauver ou Partager', 'Partager', 'Copier', 'Sauver', 'Copié !', 'Copier le texte du lien'],
-    de: ['Speichern oder Teilen', 'Teilen', 'Kopieren', 'Speichern', 'Kopiert!', 'Linktext kopieren'],
-    it: ['Salva o Condividi', 'Condividi', 'Copia', 'Salva', 'Copiato!', 'Copia testo del link'],
-    pt: ['Salvar ou Compartilhar', 'Compartilhar', 'Copiar', 'Salvar', 'Copiado!', 'Copiar texto do link'],
-    ja: ['ほぞんかシェア', 'シェア', 'コピー', 'ほぞん', 'コピーしたよ！', 'リンクぶんをコピー'],
-    ko: ['저장 또는 공유', '공유', '복사', '저장', '복사했어요!', '링크 텍스트 복사'],
-    zh: ['保存或分享', '分享', '复制', '保存', '已复制！', '复制链接文本'],
-    'zh-TW': ['儲存或分享', '分享', '複製', '儲存', '已複製！', '複製連結文字'],
-    vi: ['Lưu hoặc Chia sẻ', 'Chia sẻ', 'Chép', 'Lưu', 'Đã sao chép!', 'Sao chép văn bản liên kết'],
-    th: ['บันทึกหรือแชร์', 'แชร์', 'คัดลอก', 'บันทึก', 'คัดลอกแล้ว!', 'คัดลอกข้อความลิงก์'],
-    id: ['Simpan atau Bagikan', 'Bagikan', 'Salin', 'Simpan', 'Disalin!', 'Salin teks tautan'],
-    ms: ['Simpan atau Kongsi', 'Kongsi', 'Salin', 'Simpan', 'Disalin!', 'Salin teks pautan'],
-    tl: ['I-save o I-share', 'I-share', 'Kopya', 'I-save', 'Nakopya na!', 'Kopyahin ang teksto ng link'],
-    my: ['သိမ်း သို့ မျှဝေ', 'မျှဝေ', 'ကူးယူ', 'သိမ်း', 'ကူးယူပြီးပါပြီ!', 'လင့်ခ်စာသား ကူးယူရန်'],
-    km: ['រក្សាទុក ឬ ចែករំលែក', 'ចែករំលែក', 'ចម្លង', 'រក្សាទុក', 'បានចម្លង!', 'ចម្លងអត្ថបទតំណ'],
-    lo: ['ບັນທຶກ ຫຼື ແຊຣ໌', 'ແຊຣ໌', 'ຄັດລອກ', 'ບັນທຶກ', 'ຄັດລອກແລ້ວ!', 'ຄັດລອກຂໍ້ຄວາມລິ້ງ']
+    en: ['Share or Save', 'Share', 'Copy', 'Save', 'Copied!', 'Copy link text'],
+    es: ['Compartir o Guardar', 'Compartir', 'Copiar', 'Guardar', '¡Copiado!', 'Copiar texto del enlace'],
+    fr: ['Partager ou Sauver', 'Partager', 'Copier', 'Sauver', 'Copié !', 'Copier le texte du lien'],
+    de: ['Teilen oder Speichern', 'Teilen', 'Kopieren', 'Speichern', 'Kopiert!', 'Linktext kopieren'],
+    it: ['Condividi o Salva', 'Condividi', 'Copia', 'Salva', 'Copiato!', 'Copia testo del link'],
+    pt: ['Compartilhar ou Salvar', 'Compartilhar', 'Copiar', 'Salvar', 'Copiado!', 'Copiar texto do link'],
+    ja: ['シェアかほぞん', 'シェア', 'コピー', 'ほぞん', 'コピーしたよ！', 'リンクぶんをコピー'],
+    ko: ['공유 또는 저장', '공유', '복사', '저장', '복사했어요!', '링크 텍스트 복사'],
+    zh: ['分享或保存', '分享', '复制', '保存', '已复制！', '复制链接文本'],
+    'zh-TW': ['分享或儲存', '分享', '複製', '儲存', '已複製！', '複製連結文字'],
+    vi: ['Chia sẻ hoặc Lưu', 'Chia sẻ', 'Chép', 'Lưu', 'Đã sao chép!', 'Sao chép văn bản liên kết'],
+    th: ['แชร์หรือบันทึก', 'แชร์', 'คัดลอก', 'บันทึก', 'คัดลอกแล้ว!', 'คัดลอกข้อความลิงก์'],
+    id: ['Bagikan atau Simpan', 'Bagikan', 'Salin', 'Simpan', 'Disalin!', 'Salin teks tautan'],
+    ms: ['Kongsi atau Simpan', 'Kongsi', 'Salin', 'Simpan', 'Disalin!', 'Salin teks pautan'],
+    tl: ['I-share o I-save', 'I-share', 'Kopya', 'I-save', 'Nakopya na!', 'Kopyahin ang teksto ng link'],
+    my: ['မျှဝေ သို့ သိမ်း', 'မျှဝေ', 'ကူးယူ', 'သိမ်း', 'ကူးယူပြီးပါပြီ!', 'လင့်ခ်စာသား ကူးယူရန်'],
+    km: ['ចែករំលែក ឬ រក្សាទុក', 'ចែករំលែក', 'ចម្លង', 'រក្សាទុក', 'បានចម្លង!', 'ចម្លងអត្ថបទតំណ'],
+    lo: ['ແຊຣ໌ ຫຼື ບັນທຶກ', 'ແຊຣ໌', 'ຄັດລອກ', 'ບັນທຶກ', 'ຄັດລອກແລ້ວ!', 'ຄັດລອກຂໍ້ຄວາມລິ້ງ']
   };
 
   Object.keys(TRANSLATIONS).forEach((code) => {

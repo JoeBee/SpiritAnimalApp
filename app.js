@@ -943,11 +943,9 @@
       if (!pendingExport) return;
       const d = getDict();
       const caption = pendingExport.payload.text;
-      // Keep caption copied quietly as backup if a target app strips text on image shares
-      tryCopyCaption(caption);
 
       if (navigator.share) {
-        // Pass text (containing the single link, no OMG, no hashtags) + files
+        // 1) Share image file + clean text (with single link, no OMG, no hashtags)
         const shareData = {
           title: pendingExport.payload.title,
           text: caption,
@@ -962,10 +960,24 @@
         } catch (err) {
           if (err && err.name === 'AbortError') return;
         }
+
+        // 2) Fallback: share clean text + single link if browser doesn't support file sharing
+        try {
+          await navigator.share({
+            title: pendingExport.payload.title,
+            text: pendingExport.payload.messageOnly,
+            url: pendingExport.payload.url
+          });
+          showToast(d.toastShared);
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
       }
 
-      // Fallback on browsers that don't support file sharing
-      downloadPendingPhoto(true);
+      // 3) Final fallback: copy text + download photo
+      const copied = await tryCopyCaption(caption);
+      downloadPendingPhoto(copied);
     });
   }
 

@@ -1356,10 +1356,11 @@
     window.addEventListener('touchcancel', finishPull, { passive: true });
   }
 
-  // --- Quick Animated Splash Screen (Flying Stick-Figure Animals) ---
+  // --- Quick Animated Splash Screen (Flying Stick-Figures + Dramatic Finale!) ---
   function initSplashScreen() {
     if (!splashScreen || !splashCanvas || !window.SPIRIT_ANIMALS || !window.drawSpiritAnimal) return;
 
+    const splashContent = splashScreen.querySelector('.splash-content');
     const ctx = splashCanvas.getContext('2d');
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     let viewW = window.innerWidth;
@@ -1375,18 +1376,28 @@
     resizeSplash();
     window.addEventListener('resize', resizeSplash);
 
+    // Alternate dramatic finale between 'lion' (chomp!) and 'owl' (swoop away!)
+    let finaleMode = 'lion';
+    try {
+      const prev = localStorage.getItem('spiritSplashFinale');
+      finaleMode = prev === 'lion' ? 'owl' : 'lion';
+      localStorage.setItem('spiritSplashFinale', finaleMode);
+    } catch (_) {
+      finaleMode = Math.random() < 0.5 ? 'lion' : 'owl';
+    }
+
     const colors = ['#FFFDF7', '#FFD93D', '#5CF2C7', '#FF8CC6', '#64D8FF'];
     const showcaseIds = ['owl', 'butterfly', 'rabbit', 'unicorn', 'wolf', 'dragon', 'cat', 'shark'];
     const showcase = showcaseIds
       .map((id) => window.SPIRIT_ANIMALS.find((a) => a.id === id))
       .filter(Boolean);
 
-    const baseSize = Math.max(26, Math.min(44, Math.min(viewW, viewH) * 0.085));
-    const lanes = [0.14, 0.24, 0.34, 0.68, 0.78, 0.87, 0.19, 0.83];
+    const baseSize = Math.max(24, Math.min(40, Math.min(viewW, viewH) * 0.08));
+    const lanes = [0.13, 0.23, 0.32, 0.70, 0.80, 0.88, 0.18, 0.84];
 
     const flyers = showcase.map((animal, i) => {
       const dir = i % 2 === 0 ? 1 : -1;
-      const startX = dir === 1 ? -baseSize * 2.2 - i * 38 : viewW + baseSize * 2.2 + i * 38;
+      const startX = dir === 1 ? -baseSize * 2.2 - i * 34 : viewW + baseSize * 2.2 + i * 34;
       const endX = dir === 1 ? viewW + baseSize * 2.6 : -baseSize * 2.6;
       return {
         animal,
@@ -1394,19 +1405,41 @@
         startX,
         endX,
         yFrac: lanes[i % lanes.length],
-        amp: 14 + (i % 3) * 8,
+        amp: 12 + (i % 3) * 7,
         freq: 2.2 + (i % 4) * 0.45,
         phase: i * 1.1,
-        size: baseSize * (0.88 + (i % 3) * 0.14),
+        size: baseSize * (0.85 + (i % 3) * 0.12),
         color: colors[i % colors.length],
-        delay: (i % 4) * 0.08
+        delay: (i % 4) * 0.07
       };
     });
 
-    const DURATION = 2250; // quick ~2.25s flyby
+    const FINALE_START = 1050;
+    const IMPACT_TIME = 1580;
+    const DURATION = 2580;
     const startTime = performance.now();
     let rafId = null;
     let dismissed = false;
+    let burstSpawned = false;
+    const particles = [];
+
+    function spawnBurst(cx, cy, count, palette) {
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const speed = 120 + Math.random() * 240;
+        particles.push({
+          x: cx + (Math.random() - 0.5) * 40,
+          y: cy + (Math.random() - 0.5) * 24,
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed - 60,
+          size: 4 + Math.random() * 6,
+          color: palette[i % palette.length],
+          born: performance.now(),
+          life: 620 + Math.random() * 300,
+          isFeather: finaleMode === 'owl' && i % 2 === 0
+        });
+      }
+    }
 
     function dismissSplash() {
       if (dismissed) return;
@@ -1416,7 +1449,7 @@
       setTimeout(() => {
         cancelAnimationFrame(rafId);
         splashScreen.classList.add('hidden');
-      }, 480);
+      }, 460);
     }
 
     splashScreen.addEventListener('click', dismissSplash);
@@ -1436,21 +1469,241 @@
       ctx.restore();
     }
 
+    // Draw a big playful rough-sketched chomping Lion head!
+    function drawChompingLion(x, y, r, jawOpen, elapsed) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      const drawOutline = (fn, color, lw) => {
+        ctx.strokeStyle = 'rgba(24, 16, 56, 0.58)';
+        ctx.lineWidth = lw + 5;
+        fn();
+        ctx.stroke();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lw;
+        fn();
+        ctx.stroke();
+      };
+
+      // Wild spiky sun mane
+      const spikes = 16;
+      const wobble = Math.sin(elapsed * 0.025) * 0.06;
+      drawOutline(() => {
+        ctx.beginPath();
+        for (let i = 0; i <= spikes * 2; i++) {
+          const a = wobble + (i / (spikes * 2)) * Math.PI * 2;
+          const rad = i % 2 === 0 ? r * 1.18 : r * 0.86;
+          const px = Math.cos(a) * rad;
+          const py = Math.sin(a) * rad;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+      }, '#FFD93D', 5.5);
+
+      // Round lion ears
+      [-0.58, 0.58].forEach((side) => {
+        drawOutline(() => {
+          ctx.beginPath();
+          ctx.arc(side * r, -0.68 * r, r * 0.22, 0, Math.PI * 2);
+        }, '#FFFDF7', 4.5);
+      });
+
+      // Determined playful eyes & angled brows
+      [-0.32, 0.32].forEach((side) => {
+        drawOutline(() => {
+          ctx.beginPath();
+          ctx.arc(side * r, -0.22 * r, r * 0.1, 0, Math.PI * 2);
+        }, '#FFFDF7', 4);
+        drawOutline(() => {
+          ctx.beginPath();
+          ctx.moveTo((side - Math.sign(side) * 0.18) * r, -0.38 * r);
+          ctx.lineTo((side + Math.sign(side) * 0.14) * r, -0.30 * r);
+        }, '#FFD93D', 4);
+      });
+
+      // Broad lion nose
+      drawOutline(() => {
+        ctx.beginPath();
+        ctx.moveTo(-0.16 * r, -0.02 * r);
+        ctx.lineTo(0.16 * r, -0.02 * r);
+        ctx.lineTo(0, 0.12 * r);
+        ctx.closePath();
+      }, '#FFFDF7', 4.5);
+
+      // Big animated chomping jaws + sharp fangs!
+      const gap = (0.08 + jawOpen * 0.56) * r;
+      const mouthW = 0.58 * r;
+      const upperY = 0.16 * r;
+      const lowerY = upperY + gap;
+
+      // Upper jaw + fangs pointing down
+      drawOutline(() => {
+        ctx.beginPath();
+        ctx.moveTo(-mouthW, upperY);
+        ctx.lineTo(-mouthW * 0.65, upperY);
+        ctx.lineTo(-mouthW * 0.48, upperY + 0.22 * r);
+        ctx.lineTo(-mouthW * 0.30, upperY);
+        ctx.lineTo(mouthW * 0.30, upperY);
+        ctx.lineTo(mouthW * 0.48, upperY + 0.22 * r);
+        ctx.lineTo(mouthW * 0.65, upperY);
+        ctx.lineTo(mouthW, upperY);
+      }, '#FFFDF7', 5);
+
+      // Lower jaw + fangs pointing up
+      drawOutline(() => {
+        ctx.beginPath();
+        ctx.moveTo(-mouthW * 0.92, upperY + gap * 0.35);
+        ctx.quadraticCurveTo(0, lowerY + 0.24 * r, mouthW * 0.92, upperY + gap * 0.35);
+        ctx.moveTo(-mouthW * 0.42, lowerY);
+        ctx.lineTo(-mouthW * 0.30, lowerY - 0.16 * r);
+        ctx.lineTo(-mouthW * 0.18, lowerY);
+        ctx.moveTo(mouthW * 0.18, lowerY);
+        ctx.lineTo(mouthW * 0.30, lowerY - 0.16 * r);
+        ctx.lineTo(mouthW * 0.42, lowerY);
+      }, '#FFFDF7', 5);
+
+      ctx.restore();
+    }
+
+    // Draw a big dramatic swooping stick-figure Owl with flapping wings & grabby talons!
+    function drawSwoopingOwl(x, y, r, flapPhase, tilt, gripping) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(tilt);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      const drawOutline = (fn, color, lw) => {
+        ctx.strokeStyle = 'rgba(24, 16, 56, 0.58)';
+        ctx.lineWidth = lw + 5;
+        fn();
+        ctx.stroke();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lw;
+        fn();
+        ctx.stroke();
+      };
+
+      const wingLift = Math.sin(flapPhase) * 0.55 * r;
+
+      // Sweeping left & right feathered wings
+      [-1, 1].forEach((dir) => {
+        drawOutline(() => {
+          ctx.beginPath();
+          ctx.moveTo(dir * 0.45 * r, -0.05 * r);
+          ctx.quadraticCurveTo(dir * 1.45 * r, -0.65 * r - wingLift, dir * 2.15 * r, -0.15 * r - wingLift * 1.2);
+          ctx.lineTo(dir * 1.65 * r, 0.18 * r - wingLift * 0.65);
+          ctx.lineTo(dir * 1.85 * r, 0.32 * r - wingLift * 0.4);
+          ctx.quadraticCurveTo(dir * 1.15 * r, 0.42 * r - wingLift * 0.2, dir * 0.48 * r, 0.28 * r);
+        }, '#FFFDF7', 5);
+      });
+
+      // Owl body / head oval
+      drawOutline(() => {
+        ctx.beginPath();
+        ctx.ellipse(0, 0.05 * r, 0.56 * r, 0.68 * r, 0, 0, Math.PI * 2);
+      }, '#FFFDF7', 5);
+
+      // Sweeping feathered ear tufts
+      [-1, 1].forEach((dir) => {
+        drawOutline(() => {
+          ctx.beginPath();
+          ctx.moveTo(dir * 0.16 * r, -0.52 * r);
+          ctx.lineTo(dir * 0.62 * r, -0.96 * r);
+          ctx.lineTo(dir * 0.48 * r, -0.44 * r);
+        }, '#FFD93D', 5);
+      });
+
+      // Big bright round owl eyes + diamond beak
+      [-0.24, 0.24].forEach((side) => {
+        drawOutline(() => {
+          ctx.beginPath();
+          ctx.arc(side * r, -0.18 * r, 0.2 * r, 0, Math.PI * 2);
+        }, '#FFD93D', 4.5);
+        ctx.fillStyle = '#FFFDF7';
+        ctx.beginPath();
+        ctx.arc(side * r, -0.18 * r, 0.06 * r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      drawOutline(() => {
+        ctx.beginPath();
+        ctx.moveTo(0, -0.08 * r);
+        ctx.lineTo(-0.11 * r, 0.06 * r);
+        ctx.lineTo(0, 0.2 * r);
+        ctx.lineTo(0.11 * r, 0.06 * r);
+        ctx.closePath();
+      }, '#FFD93D', 4);
+
+      // Reaching / clutching talons underneath
+      const clawSpread = gripping ? 0.10 : 0.17;
+      [-0.24, 0.24].forEach((side) => {
+        drawOutline(() => {
+          ctx.beginPath();
+          ctx.moveTo(side * r, 0.66 * r);
+          ctx.lineTo(side * r, 0.96 * r);
+          ctx.moveTo(side * r, 0.94 * r);
+          ctx.lineTo((side - clawSpread) * r, 1.12 * r);
+          ctx.moveTo(side * r, 0.94 * r);
+          ctx.lineTo(side * r, 1.16 * r);
+          ctx.moveTo(side * r, 0.94 * r);
+          ctx.lineTo((side + clawSpread) * r, 1.12 * r);
+        }, '#FFD93D', 4.5);
+      });
+
+      ctx.restore();
+    }
+
+    function drawParticles(now) {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        const age = now - p.born;
+        if (age >= p.life) {
+          particles.splice(i, 1);
+          continue;
+        }
+        const dt = age / 1000;
+        const alpha = Math.max(0, 1 - age / p.life);
+        const px = p.x + p.vx * dt;
+        const py = p.y + p.vy * dt + 220 * dt * dt;
+
+        if (p.isFeather) {
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(dt * 4);
+          ctx.strokeStyle = p.color;
+          ctx.globalAlpha = alpha;
+          ctx.lineWidth = 2.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-p.size, 0);
+          ctx.quadraticCurveTo(0, -p.size * 0.7, p.size, 0);
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          drawTrailStar(px, py, p.size, p.color, alpha);
+        }
+      }
+    }
+
     function frame(now) {
       const elapsed = now - startTime;
       const tNorm = elapsed / DURATION;
 
       ctx.clearRect(0, 0, viewW, viewH);
 
+      // 1) Background flying stick-figure animal parade
       flyers.forEach((f) => {
-        const localT = (tNorm - f.delay) / (1 - f.delay * 0.65);
+        const localT = (tNorm - f.delay) / (0.85 - f.delay * 0.5);
         if (localT < -0.05 || localT > 1.15) return;
 
         const x = f.startX + (f.endX - f.startX) * localT;
         const y = viewH * f.yFrac + Math.sin(localT * Math.PI * f.freq + f.phase) * f.amp;
         const tilt = Math.cos(localT * Math.PI * f.freq + f.phase) * 0.16 * f.dir;
 
-        // Cute trailing chalk sparkles behind each flying stick-figure animal
         drawTrailStar(x - f.dir * f.size * 1.35, y + 6, 5, f.color, 0.72);
         drawTrailStar(x - f.dir * f.size * 2.05, y - 8, 3.5, '#FFD93D', 0.5);
 
@@ -1465,6 +1718,96 @@
         );
         ctx.restore();
       });
+
+      // 2) Dramatic box exit finale (Lion Chomp OR Owl Swoop-Away!)
+      if (elapsed >= FINALE_START) {
+        const cx = viewW * 0.5;
+        const cy = viewH * 0.5;
+        const heroR = Math.max(66, Math.min(115, Math.min(viewW, viewH) * 0.22));
+
+        if (finaleMode === 'lion') {
+          if (elapsed < IMPACT_TIME) {
+            // Lunge in from left with jaws opening wide!
+            const p = (elapsed - FINALE_START) / (IMPACT_TIME - FINALE_START);
+            const easeIn = p * p;
+            const lx = -heroR * 1.8 + (cx + heroR * 1.8) * easeIn;
+            const ly = cy + Math.sin(p * Math.PI) * -18;
+            const jawOpen = Math.min(1, p * 1.35);
+            drawChompingLion(lx, ly, heroR, jawOpen, elapsed);
+
+            // Box trembles nervously right before getting chomped!
+            if (splashContent && p > 0.65) {
+              const shake = Math.sin(elapsed * 0.09) * 6;
+              splashContent.style.transform = `translate(${shake}px, 0) scale(${1 + (p - 0.65) * 0.12})`;
+            }
+          } else {
+            // CHOMP! Crunch the box into gold crumbs & zoom off!
+            if (!burstSpawned) {
+              burstSpawned = true;
+              spawnBurst(cx, cy, 24, ['#FFD93D', '#FFFDF7', '#FF8CC6', '#5CF2C7']);
+            }
+            const pAfter = Math.min(1, (elapsed - IMPACT_TIME) / (DURATION - IMPACT_TIME));
+            const snapT = Math.min(1, (elapsed - IMPACT_TIME) / 140);
+            const jawOpen = Math.max(0.02, 1 - snapT * 0.98);
+
+            // Rapidly crunch & vanish the title box inside the Lion's bite!
+            if (splashContent) {
+              if (snapT < 1) {
+                const sy = Math.max(0.05, 1 - snapT * 0.95);
+                const sx = 1 + snapT * 0.15 - snapT * snapT * 0.7;
+                splashContent.style.transform = `scale(${sx.toFixed(2)}, ${sy.toFixed(2)})`;
+                splashContent.style.opacity = String(Math.max(0, 1 - snapT * 1.25));
+              } else {
+                splashContent.style.opacity = '0';
+                splashContent.style.transform = 'scale(0)';
+              }
+            }
+
+            // Lion bounces after the bite and darts off to the right
+            const exitP = Math.max(0, (pAfter - 0.16) / 0.84);
+            const lx = cx + exitP * exitP * (viewW * 0.7 + heroR * 2.2);
+            const ly = cy - Math.sin(Math.min(1, pAfter * 2.5) * Math.PI) * 26;
+            drawChompingLion(lx, ly, heroR * (1 + Math.sin(snapT * Math.PI) * 0.12), jawOpen, elapsed);
+          }
+        } else {
+          // Giant stick-figure Owl swoops down from top-left, grabs the box, and carries it away!
+          const boxH = splashContent ? splashContent.offsetHeight : 110;
+          const grabY = cy - boxH * 0.5 - heroR * 0.88;
+
+          if (elapsed < IMPACT_TIME) {
+            const p = (elapsed - FINALE_START) / (IMPACT_TIME - FINALE_START);
+            const ease = 1 - Math.pow(1 - p, 2);
+            const ox = -heroR * 2.2 + (cx + heroR * 2.2) * ease;
+            const oy = -heroR * 1.4 + (grabY + heroR * 1.4) * ease;
+            const tilt = (1 - ease) * 0.32;
+            drawSwoopingOwl(ox, oy, heroR * 0.9, elapsed * 0.024, tilt, false);
+          } else {
+            if (!burstSpawned) {
+              burstSpawned = true;
+              spawnBurst(cx, cy - boxH * 0.4, 20, ['#FFFDF7', '#FFD93D', '#64D8FF']);
+            }
+            const pAfter = Math.min(1, (elapsed - IMPACT_TIME) / (DURATION - IMPACT_TIME));
+            const lift = pAfter * pAfter;
+            const dx = lift * (viewW * 0.78 + heroR * 2.4);
+            const dy = -lift * (viewH * 0.72 + heroR * 2.2);
+            const ox = cx + dx;
+            const oy = grabY + dy;
+            const tilt = -0.26 * Math.min(1, pAfter * 2.2);
+
+            // Carry the title box dangling right beneath the Owl's talons!
+            if (splashContent) {
+              const sway = Math.sin(pAfter * Math.PI * 3) * 6;
+              const boxScale = Math.max(0.55, 1 - pAfter * 0.35);
+              splashContent.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) rotate(${(-14 * Math.min(1, pAfter * 2) + sway).toFixed(1)}deg) scale(${boxScale.toFixed(2)})`;
+              splashContent.style.opacity = String(Math.max(0, 1 - Math.max(0, pAfter - 0.65) * 3));
+            }
+
+            drawSwoopingOwl(ox, oy, heroR * 0.9, elapsed * 0.032, tilt, true);
+          }
+        }
+      }
+
+      drawParticles(now);
 
       if (elapsed >= DURATION && !dismissed) {
         dismissSplash();

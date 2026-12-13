@@ -965,6 +965,9 @@
     pendingExport = { blob, file, filename, payload };
 
     if (shareModal) shareModal.classList.remove('hidden');
+
+    // Automatically copy the share card image to the clipboard no matter what
+    tryCopyImageCard(blob, payload.text);
   }
 
   // Share Modal Button Handlers (synchronous user gestures for iOS/Android Web Share!)

@@ -70,8 +70,6 @@
   const closeShareBtn = document.getElementById('closeShareBtn');
   const sharePhotoBtn = document.getElementById('sharePhotoBtn');
   const sharePhotoLabel = document.getElementById('sharePhotoLabel');
-  const copyShareBtn = document.getElementById('copyShareBtn');
-  const copyShareLabel = document.getElementById('copyShareLabel');
   const downloadPhotoBtn = document.getElementById('downloadPhotoBtn');
   const downloadPhotoLabel = document.getElementById('downloadPhotoLabel');
   const colorDots = Array.from(document.querySelectorAll('.color-dot'));
@@ -190,7 +188,6 @@
     savePicLabelEl.textContent = d.savePic;
     if (shareModalTitle) shareModalTitle.textContent = `🦄 ${d.savePic}`;
     if (sharePhotoLabel) sharePhotoLabel.textContent = d.shareBtn;
-    if (copyShareLabel) copyShareLabel.textContent = d.copyBtn;
     if (downloadPhotoLabel) downloadPhotoLabel.textContent = d.downloadPhotoBtn;
     if (photosBtnLabel) photosBtnLabel.textContent = d.photosBtn;
     if (flipCameraLabel) flipCameraLabel.textContent = d.flipCamera;
@@ -1022,8 +1019,11 @@
       const d = getDict();
       const caption = pendingExport.payload.text;
 
+      // Copy is part of sharing: ensure image card + formatted text are on the clipboard too
+      tryCopyImageCard(pendingExport.blob, pendingExport.payload, pendingExport.dataUrl);
+
       if (navigator.share) {
-        // 1) Share image file + clean text (with single link, no OMG, no hashtags)
+        // 1) Share image file + clean multi-line text (single link, no OMG, no hashtags)
         const shareData = {
           title: pendingExport.payload.title,
           text: caption,
@@ -1053,19 +1053,13 @@
         }
       }
 
-      // 3) Final fallback: copy text + download photo
-      const copied = await tryCopyCaption(caption);
-      downloadPendingPhoto(copied);
-    });
-  }
-
-  if (copyShareBtn) {
-    copyShareBtn.addEventListener('click', async () => {
-      if (!pendingExport) return;
-      playPop();
-      // Copy ONLY to clipboard (never invokes navigator.share)
-      const result = await tryCopyImageCard(pendingExport.blob, pendingExport.payload, pendingExport.dataUrl);
-      if (result) showToast(getDict().toastCopied);
+      // 3) Desktop/no-Web-Share fallback: copy image card + formatted text directly
+      const copied = await tryCopyImageCard(pendingExport.blob, pendingExport.payload, pendingExport.dataUrl);
+      if (copied) {
+        showToast(d.toastCopied);
+      } else {
+        downloadPendingPhoto(false);
+      }
     });
   }
 

@@ -796,21 +796,18 @@
     }
   }
 
-  async function tryCopyImageAndText(blob, text) {
+  async function tryCopyImageCard(blob, fallbackText) {
     if (navigator.clipboard && navigator.clipboard.write && typeof window.ClipboardItem === 'function') {
-      // 1) Try copying BOTH the PNG image and text in one ClipboardItem
+      // Pass ONLY image/png (as a Promise for Safari compatibility).
+      // Including text/plain in the same ClipboardItem causes phone text fields to paste ONLY text and drop the image!
       try {
-        const textBlob = new Blob([text], { type: 'text/plain' });
         await navigator.clipboard.write([
-          new window.ClipboardItem({
-            'image/png': blob,
-            'text/plain': textBlob
-          })
+          new window.ClipboardItem({ 'image/png': Promise.resolve(blob) })
         ]);
-        return 'both';
+        return 'image';
       } catch (_) {}
 
-      // 2) Fallback: copy image/png alone if the browser rejects mixed MIME types
+      // Secondary attempt with direct Blob for older Chromium builds
       try {
         await navigator.clipboard.write([
           new window.ClipboardItem({ 'image/png': blob })
@@ -819,38 +816,100 @@
       } catch (_) {}
     }
 
-    // 3) Final fallback: copy text only
-    const ok = await tryCopyCaption(text);
+    // Fallback only if browser blocks image clipboard entirely
+    const ok = await tryCopyCaption(fallbackText);
     return ok ? 'text' : false;
   }
 
+  function wrapCanvasText(ctx, text, maxWidth, maxLines) {
+    const words = text.split(/\s+/);
+    const lines = [];
+    let current = '';
+
+    for (let i = 0; i < words.length; i++) {
+      const word = words[i];
+      const test = current ? `${current} ${word}` : word;
+      if (ctx.measureText(test).width <= maxWidth) {
+        current = test;
+      } else {
+        if (current) {
+          lines.push(current);
+          current = word;
+        } else {
+          // Handle CJK / Thai / unbroken long strings character-by-character
+          let chunk = '';
+          for (const ch of word) {
+            if (ctx.measureText(chunk + ch).width > maxWidth && chunk) {
+              lines.push(chunk);
+              chunk = ch;
+              if (lines.length >= maxLines) break;
+            } else {
+              chunk += ch;
+            }
+          }
+          current = chunk;
+        }
+        if (lines.length >= maxLines) break;
+      }
+    }
+    if (current && lines.length < maxLines) {
+      lines.push(current);
+    }
+    return lines.slice(0, maxLines);
+  }
+
   function renderExportCanvas() {
+    const copy = getAnimalCopy(state.currentAnimal);
+    const payload = buildSocialSharePayload(state.currentAnimal, copy);
+
+    const FOOTER_H = 180;
     const outCanvas = document.createElement('canvas');
     outCanvas.width = CANVAS_W;
-    outCanvas.height = CANVAS_H;
+    outCanvas.height = CANVAS_H + FOOTER_H;
     const ctx = outCanvas.getContext('2d');
 
+    // 1) Draw photo + rough-sketched Spirit Animal on top
     ctx.drawImage(photoBuffer, 0, 0);
     window.drawSpiritAnimal(ctx, state.currentAnimal, state.face, {
       color: state.sketchColor,
       progress: 1
     });
 
-    // Cute bottom pill stamp (localized)
-    const copy = getAnimalCopy(state.currentAnimal);
-    const label = `${state.currentAnimal.emoji} ${copy.title}`;
+    // 2) Draw storybook share card footer containing the friendly text + link
+    //    so BOTH Copy and Share always include the exact same image + message everywhere
     ctx.save();
-    ctx.font = '900 32px ui-rounded, "Comic Sans MS", system-ui, sans-serif';
-    const textW = ctx.measureText(label).width;
-    const pillW = Math.min(CANVAS_W - 48, textW + 54);
-    const pillH = 60;
-    const pillX = (CANVAS_W - pillW) / 2;
-    const pillY = CANVAS_H - pillH - 48;
+    ctx.fillStyle = '#FFF9EC';
+    ctx.fillRect(0, CANVAS_H, CANVAS_W, FOOTER_H);
 
-    ctx.fillStyle = 'rgba(42, 35, 86, 0.84)';
-    ctx.strokeStyle = '#FFD93D';
-    ctx.lineWidth = 5;
-    const r = 30;
+    // Sunny gold divider stripe
+    ctx.fillStyle = '#FFD93D';
+    ctx.fillRect(0, CANVAS_H, CANVAS_W, 8);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    // Friendly message text (wrapped cleanly up to 2 lines)
+    ctx.fillStyle = '#2A2356';
+    ctx.font = '800 24px ui-rounded, "Comic Sans MS", system-ui, sans-serif';
+    const msgLines = wrapCanvasText(ctx, payload.messageOnly, CANVAS_W - 60, 2);
+    if (msgLines.length === 1) {
+      ctx.fillText(msgLines[0], CANVAS_W / 2, CANVAS_H + 68);
+    } else {
+      ctx.fillText(msgLines[0], CANVAS_W / 2, CANVAS_H + 52);
+      ctx.fillText(msgLines[1], CANVAS_W / 2, CANVAS_H + 86);
+    }
+
+    // Clean clickable-looking link pill at bottom of card
+    const shortUrl = payload.url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+    const urlLabel = `🦄 ${shortUrl}`;
+    ctx.font = '900 22px ui-rounded, system-ui, sans-serif';
+    const pillW = Math.min(CANVAS_W - 64, ctx.measureText(urlLabel).width + 44);
+    const pillH = 42;
+    const pillX = (CANVAS_W - pillW) / 2;
+    const pillY = CANVAS_H + FOOTER_H - pillH - 18;
+    const r = 21;
+
+    ctx.fillStyle = '#5B4BDF';
     ctx.beginPath();
     ctx.moveTo(pillX + r, pillY);
     ctx.lineTo(pillX + pillW - r, pillY);
@@ -863,24 +922,12 @@
     ctx.arcTo(pillX, pillY, pillX + r, pillY, r);
     ctx.closePath();
     ctx.fill();
-    ctx.stroke();
 
     ctx.fillStyle = '#FFFDF7';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, CANVAS_W / 2, pillY + pillH / 2 + 2, pillW - 28);
-
-    // Subtle shareable URL stamp right under the badge
-    const shortUrl = getShareUrl().replace(/^https?:\/\//, '').replace(/\/$/, '');
-    const footerText = `🦄 Spirit Animal Finder • ${shortUrl}`;
-    ctx.font = '800 19px ui-rounded, system-ui, sans-serif';
-    ctx.fillStyle = 'rgba(20, 14, 48, 0.65)';
-    ctx.fillText(footerText, CANVAS_W / 2 + 1.5, CANVAS_H - 22 + 1.5);
-    ctx.fillStyle = '#FFFDF7';
-    ctx.fillText(footerText, CANVAS_W / 2, CANVAS_H - 22);
+    ctx.fillText(urlLabel, CANVAS_W / 2, pillY + pillH / 2 + 1, pillW - 24);
     ctx.restore();
 
-    return { outCanvas, copy };
+    return { outCanvas, copy, payload };
   }
 
   function closeShareModal() {
@@ -901,13 +948,12 @@
     showToast(alsoCopied ? d.toastSavedCopied : d.toastSaved);
   }
 
-  // Open Save / Share Modal with pre-built PNG blob & visible hype caption
+  // Open Save / Share Modal with pre-built PNG share card
   async function handleSavePicture() {
     playMagicChime();
 
-    const { outCanvas, copy } = renderExportCanvas();
+    const { outCanvas, payload } = renderExportCanvas();
     const filename = `spirit-animal-${state.currentAnimal.id}.png`;
-    const payload = buildSocialSharePayload(state.currentAnimal, copy);
 
     const blob = await new Promise((resolve) => outCanvas.toBlob(resolve, 'image/png'));
     if (!blob) {
@@ -919,9 +965,6 @@
     pendingExport = { blob, file, filename, payload };
 
     if (shareModal) shareModal.classList.remove('hidden');
-
-    // Auto-copy clean share text so it's ready to paste if needed
-    tryCopyCaption(payload.text);
   }
 
   // Share Modal Button Handlers (synchronous user gestures for iOS/Android Web Share!)
@@ -985,7 +1028,7 @@
     copyShareBtn.addEventListener('click', async () => {
       if (!pendingExport) return;
       playPop();
-      const result = await tryCopyImageAndText(pendingExport.blob, pendingExport.payload.text);
+      const result = await tryCopyImageCard(pendingExport.blob, pendingExport.payload.text);
       if (result) showToast(getDict().toastCopied);
     });
   }

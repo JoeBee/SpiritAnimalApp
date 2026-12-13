@@ -858,7 +858,7 @@
       .replace('{emoji}', animal.emoji)
       .replace('{title}', copy.title)
       .replace('{desc}', copy.description);
-    const title = `🦄 ${d.shareTitle.replace('{title}', copy.title)} | Spirit Animal Finder`;
+    const title = `🦄 ${d.shareTitle.replace('{title}', copy.title)} | Spirit Animal Detector`;
     const text = `${messageOnly}\n${shareUrl}`;
     return { title, messageOnly, text, url: shareUrl };
   }

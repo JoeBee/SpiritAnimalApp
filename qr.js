@@ -1,5 +1,5 @@
 /**
- * Spirit Animal Finder — Pure Vanilla ISO/IEC 18004 QR Code Generator
+ * Spirit Animal Detector — Pure Vanilla ISO/IEC 18004 QR Code Generator
  * Byte-mode encoder for Versions 1–6 (Error Correction Level M, 15% recovery).
  * Zero external dependencies — works 100% offline on Canvas 2D.
  */

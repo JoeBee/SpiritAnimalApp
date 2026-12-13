@@ -2,7 +2,7 @@
   "name": "Spirit Animal Snap",
   "short_name": "Spirit Animal",
   "description": "Snap a photo of your face and watch your rough-sketched Spirit Animal appear!",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",

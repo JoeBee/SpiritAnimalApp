@@ -754,7 +754,8 @@
     if (!loc || loc.protocol === 'file:' || /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/i.test(loc.hostname)) {
       return PUBLIC_APP_URL;
     }
-    return `${loc.origin}${loc.pathname}`;
+    const cleanPath = (loc.pathname || '/').replace(/\/index\.html$/i, '/');
+    return `${loc.origin}${cleanPath}`;
   }
 
   function buildSocialSharePayload(animal, copy) {

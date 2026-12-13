@@ -796,6 +796,34 @@
     }
   }
 
+  async function tryCopyImageAndText(blob, text) {
+    if (navigator.clipboard && navigator.clipboard.write && typeof window.ClipboardItem === 'function') {
+      // 1) Try copying BOTH the PNG image and text in one ClipboardItem
+      try {
+        const textBlob = new Blob([text], { type: 'text/plain' });
+        await navigator.clipboard.write([
+          new window.ClipboardItem({
+            'image/png': blob,
+            'text/plain': textBlob
+          })
+        ]);
+        return 'both';
+      } catch (_) {}
+
+      // 2) Fallback: copy image/png alone if the browser rejects mixed MIME types
+      try {
+        await navigator.clipboard.write([
+          new window.ClipboardItem({ 'image/png': blob })
+        ]);
+        return 'image';
+      } catch (_) {}
+    }
+
+    // 3) Final fallback: copy text only
+    const ok = await tryCopyCaption(text);
+    return ok ? 'text' : false;
+  }
+
   function renderExportCanvas() {
     const outCanvas = document.createElement('canvas');
     outCanvas.width = CANVAS_W;
@@ -945,8 +973,8 @@
     copyShareBtn.addEventListener('click', async () => {
       if (!pendingExport) return;
       playPop();
-      const ok = await tryCopyCaption(pendingExport.payload.text);
-      if (ok) showToast(getDict().toastCopied);
+      const result = await tryCopyImageAndText(pendingExport.blob, pendingExport.payload.text);
+      if (result) showToast(getDict().toastCopied);
     });
   }
 

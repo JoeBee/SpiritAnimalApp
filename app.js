@@ -810,9 +810,9 @@
       // 1) Try image/png + text/html (rich apps paste image + clickable text; chat apps paste the image card instead of dropping it for text/plain)
       if (dataUrl && payload) {
         try {
-          const safeMsgHtml = escapeHtml(payload.messageOnly).replace(/\n/g, '<br>');
+          const safeMsgHtml = escapeHtml(payload.messageOnly).replace(/\n/g, '<br>\n');
           const safeUrl = escapeHtml(payload.url);
-          const html = `<p>${safeMsgHtml}<br><a href="${safeUrl}">${safeUrl}</a></p><img src="${dataUrl}" alt="${escapeHtml(payload.title)}">`;
+          const html = `<p>${safeMsgHtml}<br>\n<a href="${safeUrl}">${safeUrl}</a></p><img src="${dataUrl}" alt="${escapeHtml(payload.title)}">`;
           const htmlBlob = new Blob([html], { type: 'text/html' });
           await navigator.clipboard.write([
             new window.ClipboardItem({

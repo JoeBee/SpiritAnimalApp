@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spirit-animal-snap-v21';
+const CACHE_NAME = 'spirit-animal-snap-v22';
 const ASSETS = [
   './',
   './index.html',
@@ -33,13 +33,18 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Network-first so pull-to-refresh fetches fresh updates immediately,
-// falling back to cache automatically when offline.
+// Network-first with HTTP cache revalidation so pull-to-refresh always fetches
+// fresh GitHub Pages updates immediately, falling back to cache when offline.
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
+  const isSameOrigin = new URL(event.request.url).origin === self.location.origin;
+  const req = isSameOrigin
+    ? new Request(event.request, { cache: 'no-cache' })
+    : event.request;
+
   event.respondWith(
-    fetch(event.request)
+    fetch(req)
       .then((response) => {
         if (response && response.status === 200 && response.type === 'basic') {
           const clone = response.clone();

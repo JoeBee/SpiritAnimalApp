@@ -733,11 +733,46 @@
     });
   });
 
+  // --- Social Share Link & Hype Caption Builder ---
+  const PUBLIC_APP_URL = 'https://joebee.github.io/SpiritAnimalApp/';
+
+  function getShareUrl() {
+    const loc = window.location;
+    if (!loc || loc.protocol === 'file:' || /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/i.test(loc.hostname)) {
+      return PUBLIC_APP_URL;
+    }
+    return `${loc.origin}${loc.pathname}`;
+  }
+
+  function buildSocialSharePayload(animal, copy) {
+    const d = getDict();
+    const shareUrl = getShareUrl();
+    const animalTag = (animal.name || animal.id || 'Animal').replace(/[^A-Za-z0-9]/g, '');
+    const hypeLine = (d.shareHype || 'OMG! My Spirit Animal is {emoji} {title} — {desc} ✨🐾 Find out YOURS right now! 👇')
+      .replace('{emoji}', animal.emoji)
+      .replace('{title}', copy.title)
+      .replace('{desc}', copy.description);
+    const hashtags = `#SpiritAnimalFinder #SpiritAnimal #${animalTag} #KidsFun #FamilyFun`;
+    const title = `🦄 ${d.shareTitle.replace('{title}', copy.title)} | Spirit Animal Finder`;
+    const text = `${hypeLine}\n${shareUrl}\n${hashtags}`;
+    return { title, text, url: shareUrl };
+  }
+
+  async function tryCopyCaption(text) {
+    if (!navigator.clipboard || !navigator.clipboard.writeText) return false;
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   // --- Save / Share Keepsake PNG ---
   async function handleSavePicture() {
     playMagicChime();
 
-    // Render crisp final image with a cute corner keepsake badge
+    // Render crisp final image with a cute keepsake badge + subtle viral link stamp
     const outCanvas = document.createElement('canvas');
     outCanvas.width = CANVAS_W;
     outCanvas.height = CANVAS_H;
@@ -755,15 +790,15 @@
     ctx.save();
     ctx.font = '900 32px ui-rounded, "Comic Sans MS", system-ui, sans-serif';
     const textW = ctx.measureText(label).width;
-    const pillW = textW + 54;
-    const pillH = 62;
+    const pillW = Math.min(CANVAS_W - 48, textW + 54);
+    const pillH = 60;
     const pillX = (CANVAS_W - pillW) / 2;
-    const pillY = CANVAS_H - pillH - 28;
+    const pillY = CANVAS_H - pillH - 48;
 
-    ctx.fillStyle = 'rgba(42, 35, 86, 0.82)';
+    ctx.fillStyle = 'rgba(42, 35, 86, 0.84)';
     ctx.strokeStyle = '#FFD93D';
     ctx.lineWidth = 5;
-    const r = 31;
+    const r = 30;
     ctx.beginPath();
     ctx.moveTo(pillX + r, pillY);
     ctx.lineTo(pillX + pillW - r, pillY);
@@ -781,10 +816,20 @@
     ctx.fillStyle = '#FFFDF7';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(label, CANVAS_W / 2, pillY + pillH / 2 + 2);
+    ctx.fillText(label, CANVAS_W / 2, pillY + pillH / 2 + 2, pillW - 28);
+
+    // Subtle shareable URL stamp right under the badge (great for Stories & image-only posts!)
+    const shortUrl = getShareUrl().replace(/^https?:\/\//, '').replace(/\/$/, '');
+    const footerText = `🦄 Spirit Animal Finder • ${shortUrl}`;
+    ctx.font = '800 19px ui-rounded, system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(20, 14, 48, 0.65)';
+    ctx.fillText(footerText, CANVAS_W / 2 + 1.5, CANVAS_H - 22 + 1.5);
+    ctx.fillStyle = '#FFFDF7';
+    ctx.fillText(footerText, CANVAS_W / 2, CANVAS_H - 22);
     ctx.restore();
 
     const filename = `spirit-animal-${state.currentAnimal.id}.png`;
+    const payload = buildSocialSharePayload(state.currentAnimal, copy);
 
     const blob = await new Promise((resolve) => outCanvas.toBlob(resolve, 'image/png'));
     if (!blob) {
@@ -792,17 +837,33 @@
       return;
     }
 
+    // Best-effort clipboard copy so users can also paste the hype caption into Instagram/TikTok
+    const copied = await tryCopyCaption(payload.text);
+
     // Use native mobile share sheet if supported for files
     if (navigator.canShare && navigator.share) {
       try {
         const file = new File([blob], filename, { type: 'image/png' });
-        if (navigator.canShare({ files: [file] })) {
-          const d = getDict();
-          await navigator.share({
-            title: d.shareTitle.replace('{title}', copy.title),
-            text: d.shareText.replace('{title}', copy.title),
-            files: [file]
-          });
+        const d = getDict();
+        const shareDataWithUrl = {
+          title: payload.title,
+          text: payload.text,
+          url: payload.url,
+          files: [file]
+        };
+        const shareDataNoUrl = {
+          title: payload.title,
+          text: payload.text,
+          files: [file]
+        };
+
+        if (navigator.canShare(shareDataWithUrl)) {
+          await navigator.share(shareDataWithUrl);
+          showToast(d.toastShared);
+          return;
+        }
+        if (navigator.canShare(shareDataNoUrl)) {
+          await navigator.share(shareDataNoUrl);
           showToast(d.toastShared);
           return;
         }
@@ -811,7 +872,7 @@
       }
     }
 
-    // Standard download fallback
+    // Standard download fallback (+ copied social caption)
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -820,7 +881,8 @@
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-    showToast(getDict().toastSaved);
+    const d = getDict();
+    showToast(copied ? d.toastSavedCopied : d.toastSaved);
   }
 
   // --- Wire Up Buttons ---

@@ -64,6 +64,13 @@
             <div id="guideBubble" class="guide-bubble">Put your face here!</div>
           </div>
 
+          <!-- Active Camera Badge (tap to flip between Front/Selfie and Back camera) -->
+          <button id="cameraModeBtn" class="camera-mode-badge" type="button" aria-label="Switch front or back camera">
+            <span id="cameraModeIcon" aria-hidden="true">🤳</span>
+            <span id="cameraModeLabel">Selfie</span>
+            <span aria-hidden="true">🔄</span>
+          </button>
+
           <!-- Camera Flash Effect -->
           <div id="flashOverlay" class="flash-overlay" aria-hidden="true"></div>
 
@@ -86,8 +93,9 @@
 
         <!-- Camera Controls -->
         <div class="camera-controls">
-          <label class="round-btn btn-soft file-label" title="Pick a photo from your device" aria-label="Pick a photo">
-            <span aria-hidden="true">🖼️</span>
+          <label class="ctrl-btn btn-soft file-label" title="Pick a photo from your device" aria-label="Pick a photo">
+            <span class="ctrl-icon" aria-hidden="true">🖼️</span>
+            <span id="photosBtnLabel" class="ctrl-label">Photos</span>
             <input id="photoUploadInput" type="file" accept="image/*" class="sr-only">
           </label>
 
@@ -98,8 +106,9 @@
             </span>
           </button>
 
-          <button id="flipCameraBtn" class="round-btn btn-soft" type="button" aria-label="Flip Camera" title="Switch front or back camera">
-            <span aria-hidden="true">🔄</span>
+          <button id="flipCameraBtn" class="ctrl-btn btn-soft" type="button" aria-label="Flip Camera" title="Switch between front and back camera">
+            <span class="ctrl-icon" aria-hidden="true">🔄</span>
+            <span id="flipCameraLabel" class="ctrl-label">Flip Cam</span>
           </button>
         </div>
       </section>

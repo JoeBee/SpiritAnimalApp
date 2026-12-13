@@ -30,6 +30,11 @@
 
   const snapBtn = document.getElementById('snapBtn');
   const flipCameraBtn = document.getElementById('flipCameraBtn');
+  const cameraModeBtn = document.getElementById('cameraModeBtn');
+  const cameraModeIcon = document.getElementById('cameraModeIcon');
+  const cameraModeLabel = document.getElementById('cameraModeLabel');
+  const photosBtnLabel = document.getElementById('photosBtnLabel');
+  const flipCameraLabel = document.getElementById('flipCameraLabel');
   const retryCameraBtn = document.getElementById('retryCameraBtn');
   const photoUploadInput = document.getElementById('photoUploadInput');
   const photoUploadFallback = document.getElementById('photoUploadFallback');
@@ -81,6 +86,9 @@
   const state = {
     stream: null,
     facingMode: 'user',
+    activeDeviceId: null,
+    isMirrored: true,
+    isSwitchingCamera: false,
     soundEnabled: true,
     audioCtx: null,
     deferredInstallPrompt: null,
@@ -166,6 +174,9 @@
     dragHint.textContent = d.dragHint;
     newPhotoLabelEl.textContent = d.newPhoto;
     savePicLabelEl.textContent = d.savePic;
+    if (photosBtnLabel) photosBtnLabel.textContent = d.photosBtn;
+    if (flipCameraLabel) flipCameraLabel.textContent = d.flipCamera;
+    updateCameraModeUI();
     updateFallbackTexts();
 
     // Update animal picker labels and active banner without restarting animation
@@ -239,6 +250,13 @@
   }
 
   // --- Camera Handling ---
+  function updateCameraModeUI() {
+    const d = getDict();
+    const isRear = state.facingMode === 'environment';
+    if (cameraModeIcon) cameraModeIcon.textContent = isRear ? '📷' : '🤳';
+    if (cameraModeLabel) cameraModeLabel.textContent = isRear ? d.camBack : d.camFront;
+  }
+
   function stopCamera() {
     if (state.stream) {
       state.stream.getTracks().forEach((t) => t.stop());
@@ -252,38 +270,119 @@
     updateFallbackTexts();
     cameraFallback.classList.remove('hidden');
     faceGuide.classList.add('hidden');
+    if (cameraModeBtn) cameraModeBtn.classList.add('hidden');
   }
 
   function hideCameraFallback() {
     cameraFallback.classList.add('hidden');
     faceGuide.classList.remove('hidden');
+    if (cameraModeBtn) cameraModeBtn.classList.remove('hidden');
   }
 
-  async function startCamera() {
+  async function openStreamForMode(desiredMode, previousDeviceId) {
+    const baseDims = { width: { ideal: 1080 }, height: { ideal: 1440 } };
+
+    // 1) Try exact facingMode first (most reliable on iOS Safari & Android Chrome)
+    try {
+      return await navigator.mediaDevices.getUserMedia({
+        video: Object.assign({ facingMode: { exact: desiredMode } }, baseDims),
+        audio: false
+      });
+    } catch (err) {
+      if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+        throw err;
+      }
+    }
+
+    // 2) Fallback: enumerate video devices and pick the opposite camera by label or deviceId
+    if (navigator.mediaDevices.enumerateDevices) {
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const cams = devices.filter((d) => d.kind === 'videoinput');
+        if (cams.length > 1) {
+          const wantRear = desiredMode === 'environment';
+          const rearRx = /back|rear|environment|world|traseira|trasera|arrière|rück/i;
+          const frontRx = /front|user|selfie|facetime|frontal/i;
+          const chosen =
+            cams.find((c) => c.deviceId !== previousDeviceId && (wantRear ? rearRx.test(c.label) : frontRx.test(c.label))) ||
+            cams.find((c) => c.deviceId !== previousDeviceId);
+          if (chosen && chosen.deviceId) {
+            return await navigator.mediaDevices.getUserMedia({
+              video: Object.assign({ deviceId: { exact: chosen.deviceId } }, baseDims),
+              audio: false
+            });
+          }
+        }
+      } catch (_) {}
+    }
+
+    // 3) Final fallback: ideal facingMode (works on single-camera laptops/devices)
+    return await navigator.mediaDevices.getUserMedia({
+      video: Object.assign({ facingMode: { ideal: desiredMode } }, baseDims),
+      audio: false
+    });
+  }
+
+  async function startCamera(opts) {
+    const isFlip = Boolean(opts && opts.isFlip);
+    const prevDeviceId = state.activeDeviceId;
     stopCamera();
+
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       showCameraFallback('https');
       return;
     }
 
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: { ideal: state.facingMode },
-          width: { ideal: 1080 },
-          height: { ideal: 1440 }
-        },
-        audio: false
-      });
+    // Brief pause when flipping so mobile hardware releases the previous sensor cleanly
+    if (isFlip) {
+      await new Promise((r) => setTimeout(r, 120));
+    }
 
+    try {
+      const stream = await openStreamForMode(state.facingMode, prevDeviceId);
       state.stream = stream;
+
+      const track = stream.getVideoTracks()[0];
+      const settings = track && track.getSettings ? track.getSettings() : {};
+      const newDeviceId = settings.deviceId || null;
+
+      // Reflect actual camera facing mode when the browser reports it
+      if (settings.facingMode === 'environment' || settings.facingMode === 'user') {
+        state.facingMode = settings.facingMode;
+      }
+      state.activeDeviceId = newDeviceId;
+      state.isMirrored = state.facingMode === 'user';
+
       video.srcObject = stream;
-      video.classList.toggle('mirrored', state.facingMode === 'user');
+      video.classList.toggle('mirrored', state.isMirrored);
       await video.play();
       hideCameraFallback();
+      updateCameraModeUI();
+
+      if (isFlip) {
+        const d = getDict();
+        if (prevDeviceId && newDeviceId && prevDeviceId === newDeviceId) {
+          showToast(d.toastOneCam);
+        } else {
+          showToast(state.facingMode === 'environment' ? d.toastBackCam : d.toastFrontCam);
+        }
+      }
     } catch (err) {
       const denied = err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError');
       showCameraFallback(denied ? 'denied' : 'missing');
+    }
+  }
+
+  async function handleFlipCamera() {
+    if (state.isSwitchingCamera) return;
+    state.isSwitchingCamera = true;
+    playPop();
+    state.facingMode = state.facingMode === 'user' ? 'environment' : 'user';
+    updateCameraModeUI();
+    try {
+      await startCamera({ isFlip: true });
+    } finally {
+      state.isSwitchingCamera = false;
     }
   }
 
@@ -376,7 +475,7 @@
       video,
       video.videoWidth || 720,
       video.videoHeight || 960,
-      state.facingMode === 'user'
+      state.isMirrored
     );
 
     stopCamera();
@@ -722,11 +821,10 @@
   // --- Wire Up Buttons ---
   snapBtn.addEventListener('click', handleSnap);
 
-  flipCameraBtn.addEventListener('click', () => {
-    playPop();
-    state.facingMode = state.facingMode === 'user' ? 'environment' : 'user';
-    startCamera();
-  });
+  flipCameraBtn.addEventListener('click', handleFlipCamera);
+  if (cameraModeBtn) {
+    cameraModeBtn.addEventListener('click', handleFlipCamera);
+  }
 
   retryCameraBtn.addEventListener('click', () => {
     playPop();

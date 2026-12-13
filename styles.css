@@ -294,6 +294,32 @@ html, body {
   backdrop-filter: blur(4px);
 }
 
+/* Floating Camera Mode Badge (Front / Back) */
+.camera-mode-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 2px solid rgba(255, 255, 255, 0.72);
+  background: rgba(42, 35, 86, 0.76);
+  color: #FFFDF7;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: transform 0.12s ease;
+}
+
+.camera-mode-badge:active {
+  transform: scale(0.93);
+}
+
 /* Camera Flash */
 .flash-overlay {
   position: absolute;
@@ -397,24 +423,40 @@ html, body {
   letter-spacing: 0.04em;
 }
 
-.round-btn {
-  width: 58px;
-  height: 58px;
-  border-radius: 50%;
+.ctrl-btn {
+  min-width: 76px;
+  height: 62px;
+  padding: 6px 10px;
+  border-radius: 20px;
   border: 3px solid #E5DCFF;
   background: #F4EFFF;
   box-shadow: 0 5px 0 #D3C5FF;
-  font-size: 1.5rem;
+  color: var(--ink);
+  font-family: inherit;
   cursor: pointer;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 2px;
   transition: transform 0.1s ease, box-shadow 0.1s ease;
 }
 
-.round-btn:active {
+.ctrl-btn:active {
   transform: translateY(4px);
   box-shadow: 0 1px 0 #D3C5FF;
+}
+
+.ctrl-icon {
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.ctrl-label {
+  font-size: 0.74rem;
+  font-weight: 900;
+  line-height: 1.05;
+  white-space: nowrap;
 }
 
 .file-label {

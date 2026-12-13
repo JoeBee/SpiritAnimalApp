@@ -890,5 +890,37 @@
     }
   };
 
+  const CAMERA_UI = {
+    en: ['Photos', 'Flip Cam', 'Selfie', 'Back Cam', 'Back camera ready!', 'Selfie camera ready!', 'Only one camera found on this device.'],
+    es: ['Fotos', 'Girar', 'Selfie', 'Trasera', '¡Cámara trasera lista!', '¡Cámara frontal lista!', 'Solo hay una cámara en este dispositivo.'],
+    fr: ['Photos', 'Inverser', 'Selfie', 'Arrière', 'Caméra arrière prête !', 'Caméra selfie prête !', 'Une seule caméra détectée sur cet appareil.'],
+    de: ['Fotos', 'Drehen', 'Selfie', 'Rückkamera', 'Rückkamera aktiv!', 'Selfie-Kamera aktiv!', 'Nur eine Kamera auf diesem Gerät gefunden.'],
+    it: ['Foto', 'Gira', 'Selfie', 'Retro', 'Fotocamera posteriore pronta!', 'Fotocamera selfie pronta!', 'Trovata solo una fotocamera su questo dispositivo.'],
+    pt: ['Fotos', 'Virar', 'Selfie', 'Traseira', 'Câmera traseira pronta!', 'Câmera selfie pronta!', 'Apenas uma câmera encontrada neste aparelho.'],
+    ja: ['しゃしん', 'きりかえ', 'インカメラ', 'アウトカメラ', 'そとカメラにしたよ！', 'じどりカメラにしたよ！', 'カメラは1つだけだよ。'],
+    ko: ['사진', '전환', '셀카', '후면', '후면 카메라로 바꿨어요!', '셀카 카메라로 바꿨어요!', '이 기기에는 카메라가 하나뿐이에요.'],
+    zh: ['相册', '翻转镜头', '自拍', '后置', '已切换到后置摄像头！', '已切换到自拍镜头！', '此设备仅有一个摄像头。'],
+    'zh-TW': ['相簿', '翻轉鏡頭', '自拍', '後置', '已切換到後置鏡頭！', '已切換到自拍鏡頭！', '此裝置僅有一個鏡頭。'],
+    vi: ['Ảnh', 'Đổi Cam', 'Trước', 'Sau', 'Đã chuyển sang camera sau!', 'Đã chuyển sang camera trước!', 'Thiết bị này chỉ có một camera.'],
+    th: ['รูปภาพ', 'สลับกล้อง', 'กล้องหน้า', 'กล้องหลัง', 'สลับเป็นกล้องหลังแล้ว!', 'สลับเป็นกล้องหน้าแล้ว!', 'อุปกรณ์นี้มีกล้องเพียงตัวเดียว'],
+    id: ['Foto', 'Putar', 'Depan', 'Belakang', 'Kamera belakang siap!', 'Kamera depan siap!', 'Hanya ada satu kamera di perangkat ini.'],
+    ms: ['Foto', 'Tukar', 'Depan', 'Belakang', 'Kamera belakang sedia!', 'Kamera depan sedia!', 'Hanya satu kamera ditemui pada peranti ini.'],
+    tl: ['Larawan', 'Baliktad', 'Harap', 'Likod', 'Handa na ang likod na kamera!', 'Handa na ang harap na kamera!', 'Isa lang ang kamera sa device na ito.'],
+    my: ['ဓာတ်ပုံ', 'ကင်မရာပြောင်း', 'ရှေ့', 'နောက်', 'နောက်ကင်မရာ ပြောင်းပြီး!', 'ရှေ့ကင်မရာ ပြောင်းပြီး!', 'ဒီစက်မှာ ကင်မရာတစ်လုံးပဲ ရှိပါတယ်။'],
+    km: ['រូបភាព', 'ប្តូរកាមេរ៉ា', 'មុខ', 'ក្រោយ', 'ប្តូរទៅកាមេរ៉ាក្រោយហើយ!', 'ប្តូរទៅកាមេរ៉ាមុខហើយ!', 'ឧបករណ៍នេះមានកាមេរ៉ាតែមួយទេ។'],
+    lo: ['ຮູບພາບ', 'ສະຫຼັບກ້ອງ', 'ໜ້າ', 'ຫຼັງ', 'ປ່ຽນເປັນກ້ອງຫຼັງແລ້ວ!', 'ປ່ຽນເປັນກ້ອງໜ້າແລ້ວ!', 'ອຸປະກອນນີ້ມີກ້ອງພຽງຕົວດຽວ.']
+  };
+
+  Object.keys(TRANSLATIONS).forEach((code) => {
+    const c = CAMERA_UI[code] || CAMERA_UI.en;
+    TRANSLATIONS[code].photosBtn = c[0];
+    TRANSLATIONS[code].flipCamera = c[1];
+    TRANSLATIONS[code].camFront = c[2];
+    TRANSLATIONS[code].camBack = c[3];
+    TRANSLATIONS[code].toastBackCam = c[4];
+    TRANSLATIONS[code].toastFrontCam = c[5];
+    TRANSLATIONS[code].toastOneCam = c[6];
+  });
+
   global.SPIRIT_TRANSLATIONS = TRANSLATIONS;
 })(window);

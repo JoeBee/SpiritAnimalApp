@@ -92,12 +92,12 @@ html, body {
 }
 
 .splash-sparkle {
-  color: var(--sunny);
-  font-size: 1.25rem;
-  letter-spacing: 0.45em;
+  font-size: 1.75rem;
+  letter-spacing: 0.22em;
   margin-bottom: 6px;
-  padding-left: 0.45em;
-  text-shadow: 0 2px 8px rgba(255, 217, 61, 0.6);
+  padding-left: 0.22em;
+  line-height: 1.1;
+  filter: drop-shadow(0 3px 6px rgba(20, 12, 64, 0.45));
 }
 
 .splash-title {

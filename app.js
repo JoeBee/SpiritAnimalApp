@@ -65,6 +65,19 @@
   const ptrText = document.getElementById('ptrText');
   const splashScreen = document.getElementById('splashScreen');
   const splashCanvas = document.getElementById('splashCanvas');
+  const shareModal = document.getElementById('shareModal');
+  const shareModalTitle = document.getElementById('shareModalTitle');
+  const closeShareBtn = document.getElementById('closeShareBtn');
+  const shareCaptionBox = document.getElementById('shareCaptionBox');
+  const shareTipText = document.getElementById('shareTipText');
+  const sharePhotoBtn = document.getElementById('sharePhotoBtn');
+  const sharePhotoLabel = document.getElementById('sharePhotoLabel');
+  const copyCaptionBtn = document.getElementById('copyCaptionBtn');
+  const copyCaptionLabel = document.getElementById('copyCaptionLabel');
+  const shareLinkBtn = document.getElementById('shareLinkBtn');
+  const shareLinkLabel = document.getElementById('shareLinkLabel');
+  const downloadPhotoBtn = document.getElementById('downloadPhotoBtn');
+  const downloadPhotoLabel = document.getElementById('downloadPhotoLabel');
   const colorDots = Array.from(document.querySelectorAll('.color-dot'));
   const languageSelects = [
     document.getElementById('headerLanguageSelect'),
@@ -179,6 +192,12 @@
     dragHint.textContent = d.dragHint;
     newPhotoLabelEl.textContent = d.newPhoto;
     savePicLabelEl.textContent = d.savePic;
+    if (shareModalTitle) shareModalTitle.textContent = `🦄 ${d.savePic}`;
+    if (sharePhotoLabel) sharePhotoLabel.textContent = d.sharePhotoBtn;
+    if (copyCaptionLabel) copyCaptionLabel.textContent = d.copyCaptionBtn;
+    if (shareLinkLabel) shareLinkLabel.textContent = d.shareLinkBtn;
+    if (downloadPhotoLabel) downloadPhotoLabel.textContent = d.downloadPhotoBtn;
+    if (shareTipText) shareTipText.textContent = d.shareTip;
     if (photosBtnLabel) photosBtnLabel.textContent = d.photosBtn;
     if (flipCameraLabel) flipCameraLabel.textContent = d.flipCamera;
     updateCameraModeUI();
@@ -758,21 +777,34 @@
     return { title, text, url: shareUrl };
   }
 
+  // Holds the pre-rendered export PNG & payload while the Share Modal is open
+  let pendingExport = null;
+
   async function tryCopyCaption(text) {
-    if (!navigator.clipboard || !navigator.clipboard.writeText) return false;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (_) {}
+    }
+    // Classic fallback for browsers where Clipboard API is restricted
     try {
-      await navigator.clipboard.writeText(text);
-      return true;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return Boolean(ok);
     } catch (_) {
       return false;
     }
   }
 
-  // --- Save / Share Keepsake PNG ---
-  async function handleSavePicture() {
-    playMagicChime();
-
-    // Render crisp final image with a cute keepsake badge + subtle viral link stamp
+  function renderExportCanvas() {
     const outCanvas = document.createElement('canvas');
     outCanvas.width = CANVAS_W;
     outCanvas.height = CANVAS_H;
@@ -818,7 +850,7 @@
     ctx.textBaseline = 'middle';
     ctx.fillText(label, CANVAS_W / 2, pillY + pillH / 2 + 2, pillW - 28);
 
-    // Subtle shareable URL stamp right under the badge (great for Stories & image-only posts!)
+    // Subtle shareable URL stamp right under the badge
     const shortUrl = getShareUrl().replace(/^https?:\/\//, '').replace(/\/$/, '');
     const footerText = `🦄 Spirit Animal Finder • ${shortUrl}`;
     ctx.font = '800 19px ui-rounded, system-ui, sans-serif';
@@ -828,6 +860,32 @@
     ctx.fillText(footerText, CANVAS_W / 2, CANVAS_H - 22);
     ctx.restore();
 
+    return { outCanvas, copy };
+  }
+
+  function closeShareModal() {
+    if (shareModal) shareModal.classList.add('hidden');
+  }
+
+  function downloadPendingPhoto(alsoCopied) {
+    if (!pendingExport) return;
+    const url = URL.createObjectURL(pendingExport.blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = pendingExport.filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    const d = getDict();
+    showToast(alsoCopied ? d.toastSavedCopied : d.toastSaved);
+  }
+
+  // Open Save / Share Modal with pre-built PNG blob & visible hype caption
+  async function handleSavePicture() {
+    playMagicChime();
+
+    const { outCanvas, copy } = renderExportCanvas();
     const filename = `spirit-animal-${state.currentAnimal.id}.png`;
     const payload = buildSocialSharePayload(state.currentAnimal, copy);
 
@@ -837,52 +895,110 @@
       return;
     }
 
-    // Best-effort clipboard copy so users can also paste the hype caption into Instagram/TikTok
-    const copied = await tryCopyCaption(payload.text);
+    const file = new File([blob], filename, { type: 'image/png' });
+    pendingExport = { blob, file, filename, payload };
 
-    // Use native mobile share sheet if supported for files
-    if (navigator.canShare && navigator.share) {
-      try {
-        const file = new File([blob], filename, { type: 'image/png' });
-        const d = getDict();
-        const shareDataWithUrl = {
-          title: payload.title,
-          text: payload.text,
-          url: payload.url,
-          files: [file]
-        };
-        const shareDataNoUrl = {
-          title: payload.title,
-          text: payload.text,
-          files: [file]
-        };
+    if (shareCaptionBox) shareCaptionBox.value = payload.text;
+    if (shareModal) shareModal.classList.remove('hidden');
 
-        if (navigator.canShare(shareDataWithUrl)) {
-          await navigator.share(shareDataWithUrl);
-          showToast(d.toastShared);
-          return;
+    // Auto-copy caption so users can immediately Paste into any social app
+    tryCopyCaption(payload.text);
+  }
+
+  // Share Modal Button Handlers (synchronous user gestures for iOS/Android Web Share!)
+  if (closeShareBtn) {
+    closeShareBtn.addEventListener('click', () => {
+      playPop();
+      closeShareModal();
+    });
+  }
+
+  if (shareModal) {
+    shareModal.addEventListener('click', (e) => {
+      if (e.target === shareModal) closeShareModal();
+    });
+  }
+
+  if (copyCaptionBtn) {
+    copyCaptionBtn.addEventListener('click', async () => {
+      playPop();
+      const text = (shareCaptionBox && shareCaptionBox.value) || (pendingExport && pendingExport.payload.text) || '';
+      const ok = await tryCopyCaption(text);
+      if (ok) showToast(getDict().toastCopied);
+    });
+  }
+
+  if (sharePhotoBtn) {
+    sharePhotoBtn.addEventListener('click', async () => {
+      if (!pendingExport) return;
+      const d = getDict();
+      const caption = (shareCaptionBox && shareCaptionBox.value) || pendingExport.payload.text;
+      // Kick off clipboard copy without blocking the synchronous share gesture
+      tryCopyCaption(caption);
+
+      if (navigator.share) {
+        const shareWithUrl = {
+          title: pendingExport.payload.title,
+          text: caption,
+          url: pendingExport.payload.url,
+          files: [pendingExport.file]
+        };
+        const shareNoUrl = {
+          title: pendingExport.payload.title,
+          text: caption,
+          files: [pendingExport.file]
+        };
+        try {
+          if (navigator.canShare && navigator.canShare(shareWithUrl)) {
+            await navigator.share(shareWithUrl);
+            showToast(d.toastShared);
+            return;
+          }
+          if (!navigator.canShare || navigator.canShare(shareNoUrl)) {
+            await navigator.share(shareNoUrl);
+            showToast(d.toastShared);
+            return;
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
         }
-        if (navigator.canShare(shareDataNoUrl)) {
-          await navigator.share(shareDataNoUrl);
-          showToast(d.toastShared);
-          return;
-        }
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
       }
-    }
 
-    // Standard download fallback (+ copied social caption)
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
-    const d = getDict();
-    showToast(copied ? d.toastSavedCopied : d.toastSaved);
+      // Fallback on browsers that don't support file sharing
+      downloadPendingPhoto(true);
+    });
+  }
+
+  if (shareLinkBtn) {
+    shareLinkBtn.addEventListener('click', async () => {
+      if (!pendingExport) return;
+      const d = getDict();
+      const caption = (shareCaptionBox && shareCaptionBox.value) || pendingExport.payload.text;
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: pendingExport.payload.title,
+            text: caption,
+            url: pendingExport.payload.url
+          });
+          showToast(d.toastShared);
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      const ok = await tryCopyCaption(caption);
+      if (ok) showToast(d.toastCopied);
+    });
+  }
+
+  if (downloadPhotoBtn) {
+    downloadPhotoBtn.addEventListener('click', async () => {
+      playPop();
+      const caption = (shareCaptionBox && shareCaptionBox.value) || (pendingExport && pendingExport.payload.text) || '';
+      const copied = await tryCopyCaption(caption);
+      downloadPendingPhoto(copied);
+    });
   }
 
   // --- Wire Up Buttons ---

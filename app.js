@@ -69,11 +69,8 @@
   const shareModalTitle = document.getElementById('shareModalTitle');
   const closeShareBtn = document.getElementById('closeShareBtn');
   const shareCaptionBox = document.getElementById('shareCaptionBox');
-  const shareTipText = document.getElementById('shareTipText');
   const sharePhotoBtn = document.getElementById('sharePhotoBtn');
   const sharePhotoLabel = document.getElementById('sharePhotoLabel');
-  const copyCaptionBtn = document.getElementById('copyCaptionBtn');
-  const copyCaptionLabel = document.getElementById('copyCaptionLabel');
   const shareLinkBtn = document.getElementById('shareLinkBtn');
   const shareLinkLabel = document.getElementById('shareLinkLabel');
   const downloadPhotoBtn = document.getElementById('downloadPhotoBtn');
@@ -194,10 +191,8 @@
     savePicLabelEl.textContent = d.savePic;
     if (shareModalTitle) shareModalTitle.textContent = `🦄 ${d.savePic}`;
     if (sharePhotoLabel) sharePhotoLabel.textContent = d.sharePhotoBtn;
-    if (copyCaptionLabel) copyCaptionLabel.textContent = d.copyCaptionBtn;
     if (shareLinkLabel) shareLinkLabel.textContent = d.shareLinkBtn;
     if (downloadPhotoLabel) downloadPhotoLabel.textContent = d.downloadPhotoBtn;
-    if (shareTipText) shareTipText.textContent = d.shareTip;
     if (photosBtnLabel) photosBtnLabel.textContent = d.photosBtn;
     if (flipCameraLabel) flipCameraLabel.textContent = d.flipCamera;
     updateCameraModeUI();
@@ -766,15 +761,13 @@
   function buildSocialSharePayload(animal, copy) {
     const d = getDict();
     const shareUrl = getShareUrl();
-    const animalTag = (animal.name || animal.id || 'Animal').replace(/[^A-Za-z0-9]/g, '');
-    const hypeLine = (d.shareHype || 'OMG! My Spirit Animal is {emoji} {title} — {desc} ✨🐾 Find out YOURS right now! 👇')
+    const messageOnly = (d.shareHype || 'My Spirit Animal is {emoji} {title} — {desc} Find out yours!')
       .replace('{emoji}', animal.emoji)
       .replace('{title}', copy.title)
       .replace('{desc}', copy.description);
-    const hashtags = `#SpiritAnimalFinder #SpiritAnimal #${animalTag} #KidsFun #FamilyFun`;
     const title = `🦄 ${d.shareTitle.replace('{title}', copy.title)} | Spirit Animal Finder`;
-    const text = `${hypeLine}\n${shareUrl}\n${hashtags}`;
-    return { title, text, url: shareUrl };
+    const text = `${messageOnly}\n${shareUrl}`;
+    return { title, messageOnly, text, url: shareUrl };
   }
 
   // Holds the pre-rendered export PNG & payload while the Share Modal is open
@@ -919,43 +912,24 @@
     });
   }
 
-  if (copyCaptionBtn) {
-    copyCaptionBtn.addEventListener('click', async () => {
-      playPop();
-      const text = (shareCaptionBox && shareCaptionBox.value) || (pendingExport && pendingExport.payload.text) || '';
-      const ok = await tryCopyCaption(text);
-      if (ok) showToast(getDict().toastCopied);
-    });
-  }
-
   if (sharePhotoBtn) {
     sharePhotoBtn.addEventListener('click', async () => {
       if (!pendingExport) return;
       const d = getDict();
-      const caption = (shareCaptionBox && shareCaptionBox.value) || pendingExport.payload.text;
-      // Kick off clipboard copy without blocking the synchronous share gesture
+      const caption = ((shareCaptionBox && shareCaptionBox.value) || pendingExport.payload.text).trim();
+      // Keep caption copied quietly as backup if a target app strips text on image shares
       tryCopyCaption(caption);
 
       if (navigator.share) {
-        const shareWithUrl = {
-          title: pendingExport.payload.title,
-          text: caption,
-          url: pendingExport.payload.url,
-          files: [pendingExport.file]
-        };
-        const shareNoUrl = {
+        // Pass text (containing the single link) + files — no separate `url` so the link is NEVER duplicated
+        const shareData = {
           title: pendingExport.payload.title,
           text: caption,
           files: [pendingExport.file]
         };
         try {
-          if (navigator.canShare && navigator.canShare(shareWithUrl)) {
-            await navigator.share(shareWithUrl);
-            showToast(d.toastShared);
-            return;
-          }
-          if (!navigator.canShare || navigator.canShare(shareNoUrl)) {
-            await navigator.share(shareNoUrl);
+          if (!navigator.canShare || navigator.canShare(shareData)) {
+            await navigator.share(shareData);
             showToast(d.toastShared);
             return;
           }
@@ -973,12 +947,14 @@
     shareLinkBtn.addEventListener('click', async () => {
       if (!pendingExport) return;
       const d = getDict();
-      const caption = (shareCaptionBox && shareCaptionBox.value) || pendingExport.payload.text;
+      const raw = ((shareCaptionBox && shareCaptionBox.value) || pendingExport.payload.text).trim();
+      // Remove URL from `text` when passing `url` separately so the link appears exactly once
+      const textWithoutUrl = raw.split(pendingExport.payload.url).join('').trim();
       if (navigator.share) {
         try {
           await navigator.share({
             title: pendingExport.payload.title,
-            text: caption,
+            text: textWithoutUrl || pendingExport.payload.messageOnly,
             url: pendingExport.payload.url
           });
           showToast(d.toastShared);
@@ -987,7 +963,7 @@
           if (err && err.name === 'AbortError') return;
         }
       }
-      const ok = await tryCopyCaption(caption);
+      const ok = await tryCopyCaption(raw);
       if (ok) showToast(d.toastCopied);
     });
   }

@@ -933,24 +933,24 @@
   };
 
   const SHARE_HYPE = {
-    en: ['OMG! My Spirit Animal is {emoji} {title} — {desc} ✨🐾 Find out YOURS right now! 👇', 'Saved pic + copied share caption!'],
-    es: ['¡OMG! ¡Mi Animal Espiritual es {emoji} {title} — {desc} ✨🐾 ¡Descubre el TUYO ahora! 👇', '¡Foto guardada y texto copiado!'],
-    fr: ['Incroyable ! Mon Animal Totem est {emoji} {title} — {desc} ✨🐾 Découvre le TIEN maintenant ! 👇', 'Photo enregistrée + légende copiée !'],
-    de: ['Wow! Mein Krafttier ist {emoji} {title} — {desc} ✨🐾 Finde jetzt DEINS heraus! 👇', 'Foto gespeichert + Text kopiert!'],
-    it: ['Wow! Il mio Animale Guida è {emoji} {title} — {desc} ✨🐾 Scopri il TUO adesso! 👇', 'Foto salvata + testo copiato!'],
-    pt: ['Uau! Meu Animal Espiritual é {emoji} {title} — {desc} ✨🐾 Descubra o SEU agora! 👇', 'Foto salva + legenda copiada!'],
-    ja: ['すごい！わたしのスピリットアニマルは {emoji} {title} — {desc} ✨🐾 きみもためしてみてね！👇', 'ほぞん＆シェアぶんをコピーしたよ！'],
-    ko: ['우와! 나의 스피릿 애니멀은 {emoji} {title} — {desc} ✨🐾 지금 바로 확인해 보세요! 👇', '사진 저장 + 공유 문구 복사 완료!'],
-    zh: ['哇！我的守护动物是 {emoji} {title} — {desc} ✨🐾 快来测测你的守护动物吧！👇', '照片已保存，分享文案已复制！'],
-    'zh-TW': ['哇！我的守護動物是 {emoji} {title} — {desc} ✨🐾 快來測測你的守護動物吧！👇', '照片已儲存，分享文案已複製！'],
-    vi: ['Ôi trời ơi! Linh Thú của mình là {emoji} {title} — {desc} ✨🐾 Khám phá Linh Thú của BẠN ngay! 👇', 'Đã lưu ảnh và sao chép lời chia sẻ!'],
-    th: ['ว้าว! สัตว์คู่ใจของฉันคือ {emoji} {title} — {desc} ✨🐾 มาลองดูของคุณเลย! 👇', 'บันทึกรูปและคัดลอกข้อความแชร์แล้ว!'],
-    id: ['Wah! Hewan Rohku adalah {emoji} {title} — {desc} ✨🐾 Yuk cari tahu punyamu sekarang! 👇', 'Foto tersimpan & teks dibagikan disalin!'],
-    ms: ['Wah! Haiwan Semangat saya ialah {emoji} {title} — {desc} ✨🐾 Cuba lihat milik ANDA sekarang! 👇', 'Gambar disimpan & kapsyen disalin!'],
-    tl: ['Grabe! Ang Spirit Animal ko ay {emoji} {title} — {desc} ✨🐾 Alamin ang IYO ngayon! 👇', 'Na-save ang pic at nakopya ang caption!'],
-    my: ['ဝိုး! ငါ့ရဲ့ စိတ်ဝိညာဉ်တိရစ္ဆာန်က {emoji} {title} — {desc} ✨🐾 မင်းရဲ့တိရစ္ဆာန်ကို အခုပဲ စမ်းကြည့်လိုက်! 👇', 'ပုံသိမ်းပြီး စာသားကူးယူပြီးပါပြီ!'],
-    km: ['អស្ចារ្យ! សត្វតំណាងចិត្តរបស់ខ្ញុំគឺ {emoji} {title} — {desc} ✨🐾 សាកល្បងរករបស់អ្នកឥឡូវនេះ! 👇', 'បានរក្សាទុករូប និងចម្លងអត្ថបទចែករំលែក!'],
-    lo: ['ວ້າວ! ສັດຄູ່ໃຈຂອງຂ້ອຍແມ່ນ {emoji} {title} — {desc} ✨🐾 ລອງຄົ້ນຫາຂອງເຈົ້າເລີຍ! 👇', 'ບັນທຶກຮູບ ແລະ ຄັດລອກຂໍ້ຄວາມແລ້ວ!']
+    en: ['My Spirit Animal is {emoji} {title} — {desc} Find out yours!', 'Saved pic + copied share text!'],
+    es: ['¡Mi Animal Espiritual es {emoji} {title} — {desc} ¡Descubre el tuyo!', '¡Foto guardada y texto copiado!'],
+    fr: ['Mon Animal Totem est {emoji} {title} — {desc} Découvre le tien !', 'Photo enregistrée + texte copié !'],
+    de: ['Mein Krafttier ist {emoji} {title} — {desc} Finde deins heraus!', 'Foto gespeichert + Text kopiert!'],
+    it: ['Il mio Animale Guida è {emoji} {title} — {desc} Scopri il tuo!', 'Foto salvata + testo copiato!'],
+    pt: ['Meu Animal Espiritual é {emoji} {title} — {desc} Descubra o seu!', 'Foto salva + texto copiado!'],
+    ja: ['わたしのスピリットアニマルは {emoji} {title} — {desc} きみもためしてみてね！', 'ほぞん＆シェアぶんをコピーしたよ！'],
+    ko: ['나의 스피릿 애니멀은 {emoji} {title} — {desc} 지금 바로 확인해 보세요!', '사진 저장 + 공유 문구 복사 완료!'],
+    zh: ['我的守护动物是 {emoji} {title} — {desc} 快来测测你的守护动物吧！', '照片已保存，分享文案已复制！'],
+    'zh-TW': ['我的守護動物是 {emoji} {title} — {desc} 快來測測你的守護動物吧！', '照片已儲存，分享文案已複製！'],
+    vi: ['Linh Thú của mình là {emoji} {title} — {desc} Khám phá Linh Thú của bạn ngay!', 'Đã lưu ảnh và sao chép lời chia sẻ!'],
+    th: ['สัตว์คู่ใจของฉันคือ {emoji} {title} — {desc} มาลองดูของคุณเลย!', 'บันทึกรูปและคัดลอกข้อความแชร์แล้ว!'],
+    id: ['Hewan Rohku adalah {emoji} {title} — {desc} Yuk cari tahu punyamu!', 'Foto tersimpan & teks disalin!'],
+    ms: ['Haiwan Semangat saya ialah {emoji} {title} — {desc} Cuba lihat milik anda!', 'Gambar disimpan & teks disalin!'],
+    tl: ['Ang Spirit Animal ko ay {emoji} {title} — {desc} Alamin ang sa iyo!', 'Na-save ang pic at nakopya ang text!'],
+    my: ['ငါ့ရဲ့ စိတ်ဝိညာဉ်တိရစ္ဆာန်က {emoji} {title} — {desc} မင်းရဲ့တိရစ္ဆာန်ကို စမ်းကြည့်လိုက်ပါ!', 'ပုံသိမ်းပြီး စာသားကူးယူပြီးပါပြီ!'],
+    km: ['សត្វតំណាងចិត្តរបស់ខ្ញុំគឺ {emoji} {title} — {desc} សាកល្បងរករបស់អ្នកដែរ!', 'បានរក្សាទុករូប និងចម្លងអត្ថបទ!'],
+    lo: ['ສັດຄູ່ໃຈຂອງຂ້ອຍແມ່ນ {emoji} {title} — {desc} ລອງຄົ້ນຫາຂອງເຈົ້າເລີຍ!', 'ບັນທຶກຮູບ ແລະ ຄັດລອກຂໍ້ຄວາມແລ້ວ!']
   };
 
   const SHARE_MODAL_UI = {

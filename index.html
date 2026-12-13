@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#5B4BDF">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Spirit Animal">
+  <meta name="description" content="Take a photo of your face and discover your Spirit Animal sketched right on top!">
+  <title>Spirit Animal Snap!</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="bg-doodles" aria-hidden="true">
+    <span class="star star-1">★</span>
+    <span class="star star-2">✦</span>
+    <span class="star star-3">★</span>
+    <span class="star star-4">✦</span>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">✨</span>
+        <h1 id="appTitle">Spirit Animal!</h1>
+      </div>
+      <div class="header-actions">
+        <select id="headerLanguageSelect" class="lang-select header-lang-select" aria-label="Language" title="Choose language"></select>
+        <button id="installBtn" class="icon-pill hidden" type="button" aria-label="Install App" title="Install App">
+          <span aria-hidden="true">📲</span>
+          <span id="installLabel" class="pill-text">Install</span>
+        </button>
+        <button id="soundBtn" class="icon-btn" type="button" aria-label="Sound on" aria-pressed="true" title="Toggle playful sounds">
+          <span id="soundIcon" aria-hidden="true">🔊</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Interactive Stage -->
+    <main class="stage-area">
+      <!-- CAMERA VIEW -->
+      <section id="cameraView" class="stage-card" aria-label="Camera view">
+        <div class="viewport-frame">
+          <video id="cameraVideo" autoplay playsinline muted></video>
+
+          <!-- Friendly face alignment guide (leaves generous headroom for ears & mane) -->
+          <div id="faceGuide" class="face-guide" aria-hidden="true">
+            <svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice">
+              <!-- Subtle hint ears above the oval -->
+              <path class="guide-ear" d="M102 142 L94 94 L132 122" />
+              <path class="guide-ear" d="M198 142 L206 94 L168 122" />
+              <!-- Face oval centered slightly below middle (cx=150, cy=216, rx=75, ry=98) -->
+              <ellipse class="guide-oval" cx="150" cy="216" rx="75" ry="98" />
+              <!-- Soft eye-level hint dots -->
+              <circle class="guide-dot" cx="124" cy="202" r="4" />
+              <circle class="guide-dot" cx="176" cy="202" r="4" />
+              <path class="guide-smile" d="M132 252 Q150 268 168 252" />
+            </svg>
+            <div id="guideBubble" class="guide-bubble">Put your face here!</div>
+          </div>
+
+          <!-- Camera Flash Effect -->
+          <div id="flashOverlay" class="flash-overlay" aria-hidden="true"></div>
+
+          <!-- Camera Fallback / Permission Screen -->
+          <div id="cameraFallback" class="camera-fallback hidden">
+            <div class="fallback-emoji" aria-hidden="true">📸</div>
+            <h2 id="fallbackTitle">Ready for Magic?</h2>
+            <p id="fallbackMsg">Turn on your camera to discover your Spirit Animal, or pick a photo!</p>
+            <div class="fallback-buttons">
+              <button id="retryCameraBtn" class="big-btn btn-primary" type="button">
+                <span aria-hidden="true">📷</span> <span id="useCameraLabel">Use Camera</span>
+              </button>
+              <label class="big-btn btn-sunny file-label">
+                <span aria-hidden="true">🖼️</span> <span id="pickPhotoLabel">Pick a Photo</span>
+                <input id="photoUploadFallback" type="file" accept="image/*" class="sr-only">
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Camera Controls -->
+        <div class="camera-controls">
+          <label class="round-btn btn-soft file-label" title="Pick a photo from your device" aria-label="Pick a photo">
+            <span aria-hidden="true">🖼️</span>
+            <input id="photoUploadInput" type="file" accept="image/*" class="sr-only">
+          </label>
+
+          <button id="snapBtn" class="shutter-btn" type="button" aria-label="Take Picture">
+            <span class="shutter-inner">
+              <span class="shutter-icon" aria-hidden="true">✨</span>
+              <span id="snapLabel" class="shutter-label">SNAP!</span>
+            </span>
+          </button>
+
+          <button id="flipCameraBtn" class="round-btn btn-soft" type="button" aria-label="Flip Camera" title="Switch front or back camera">
+            <span aria-hidden="true">🔄</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- RESULT / SKETCH VIEW -->
+      <section id="resultView" class="stage-card hidden" aria-label="Spirit Animal result">
+        <!-- Animal Title Banner -->
+        <div id="animalBanner" class="animal-banner" aria-live="polite">
+          <button id="animalSoundBtn" class="banner-emoji-btn" type="button" aria-label="Play animal sound" title="Tap to hear animal sound!">
+            <span id="animalEmoji" class="banner-emoji" aria-hidden="true">🦉</span>
+          </button>
+          <div class="banner-copy">
+            <h2 id="animalTitle">Wise Owl!</h2>
+            <p id="animalDesc">Super sharp eyes and big ideas!</p>
+          </div>
+          <button id="surpriseBtn" class="surprise-btn" type="button" aria-label="Surprise me with a random animal" title="Pick a random Spirit Animal!">
+            🎲
+          </button>
+        </div>
+
+        <!-- Canvas Viewport -->
+        <div class="viewport-frame result-frame">
+          <canvas id="resultCanvas" width="750" height="1000"></canvas>
+
+          <!-- Compact Fit Controls (Drag canvas directly, or tap +/-) -->
+          <div class="fit-toolbar" aria-label="Adjust sketch size and position">
+            <button id="zoomOutBtn" class="mini-btn" type="button" aria-label="Make lines smaller" title="Smaller">➖</button>
+            <button id="zoomInBtn" class="mini-btn" type="button" aria-label="Make lines bigger" title="Bigger">➕</button>
+            <button id="resetFitBtn" class="mini-btn" type="button" aria-label="Reset line position" title="Center lines">🎯</button>
+          </div>
+
+          <div id="dragHint" class="drag-hint">👆 Drag lines to fit your face!</div>
+        </div>
+
+        <!-- Line Color Dots + Language Dropdown -->
+        <div class="color-bar">
+          <div class="color-dots" role="radiogroup" aria-label="Sketch chalk color">
+            <button class="color-dot active" data-color="#FFFDF7" style="--dot:#FFFDF7" type="button" aria-label="Chalk White" aria-checked="true"></button>
+            <button class="color-dot" data-color="#FFD93D" style="--dot:#FFD93D" type="button" aria-label="Magic Gold" aria-checked="false"></button>
+            <button class="color-dot" data-color="#5CF2C7" style="--dot:#5CF2C7" type="button" aria-label="Glow Mint" aria-checked="false"></button>
+            <button class="color-dot" data-color="#FF75B5" style="--dot:#FF75B5" type="button" aria-label="Berry Pink" aria-checked="false"></button>
+            <button class="color-dot" data-color="#64D8FF" style="--dot:#64D8FF" type="button" aria-label="Sky Blue" aria-checked="false"></button>
+          </div>
+          <select id="languageSelect" class="lang-select" aria-label="Language" title="Choose language"></select>
+        </div>
+
+        <!-- Animal Picker Strip -->
+        <div id="animalPicker" class="animal-picker" role="group" aria-label="Choose a Spirit Animal">
+          <!-- Populated by app.js from SPIRIT_ANIMALS -->
+        </div>
+
+        <!-- Bottom Action Buttons -->
+        <div class="result-actions">
+          <button id="retakeBtn" class="big-btn btn-secondary" type="button">
+            <span aria-hidden="true">📷</span> <span id="newPhotoLabel">New Photo</span>
+          </button>
+          <button id="saveBtn" class="big-btn btn-green" type="button">
+            <span aria-hidden="true">💾</span> <span id="savePicLabel">Save Pic!</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Toast feedback message -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="./i18n.js"></script>
+  <script src="./sounds.js"></script>
+  <script src="./animals.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

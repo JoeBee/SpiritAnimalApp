@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#5B4BDF">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -24,12 +24,12 @@
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <!-- Quick Animated Splash Screen (flying stick-figure animals) -->
+  <!-- Quick Animated Splash Screen (flying stick-figure animals + dramatic finale) -->
   <div id="splashScreen" class="splash-screen" role="dialog" aria-label="Spirit Animal Detector">
     <canvas id="splashCanvas" class="splash-canvas" aria-hidden="true"></canvas>
     <div class="splash-content">
       <div class="splash-sparkle" aria-hidden="true">🦄 🦁 🦉</div>
-      <h1 class="splash-title">Spirit Animal Detector</h1>
+      <div class="splash-title">Spirit Animal Detector</div>
     </div>
   </div>
 
@@ -88,12 +88,23 @@
             <div id="guideBubble" class="guide-bubble">Put your face here!</div>
           </div>
 
+          <!-- Optional 3-2-1 Countdown Toggle Badge (top-left of viewfinder) -->
+          <button id="timerToggleBtn" class="camera-timer-badge" type="button" aria-pressed="false" aria-label="Toggle 3-second countdown timer" title="3-second countdown timer">
+            <span aria-hidden="true">⏱️</span>
+            <span id="timerBadgeLabel">Off</span>
+          </button>
+
           <!-- Active Camera Badge (tap to flip between Front/Selfie and Back camera) -->
           <button id="cameraModeBtn" class="camera-mode-badge" type="button" aria-label="Switch front or back camera">
             <span id="cameraModeIcon" aria-hidden="true">🤳</span>
             <span id="cameraModeLabel">Selfie</span>
             <span aria-hidden="true">🔄</span>
           </button>
+
+          <!-- Big Playful 3-2-1 Countdown Number Overlay -->
+          <div id="countdownOverlay" class="countdown-overlay hidden" aria-live="assertive">
+            <span id="countdownNumber" class="countdown-number">3</span>
+          </div>
 
           <!-- Camera Flash Effect -->
           <div id="flashOverlay" class="flash-overlay" aria-hidden="true"></div>
@@ -160,17 +171,19 @@
           <!-- Top-Left Expand to Full Size Button -->
           <button id="expandImageBtn" class="mini-btn expand-btn" type="button" aria-label="View full size" title="View full size">⛶</button>
 
-          <!-- Compact Fit Controls (Drag canvas directly, or tap +/-) -->
-          <div class="fit-toolbar" aria-label="Adjust sketch size and position">
-            <button id="zoomOutBtn" class="mini-btn" type="button" aria-label="Make lines smaller" title="Smaller">➖</button>
+          <!-- Compact Fit Controls (Drag, pinch/twist, or tap buttons) -->
+          <div class="fit-toolbar" aria-label="Adjust sketch size, tilt, and position">
             <button id="zoomInBtn" class="mini-btn" type="button" aria-label="Make lines bigger" title="Bigger">➕</button>
+            <button id="zoomOutBtn" class="mini-btn" type="button" aria-label="Make lines smaller" title="Smaller">➖</button>
+            <button id="tiltLeftBtn" class="mini-btn" type="button" aria-label="Tilt lines left" title="Tilt left">↺</button>
+            <button id="tiltRightBtn" class="mini-btn" type="button" aria-label="Tilt lines right" title="Tilt right">↻</button>
             <button id="resetFitBtn" class="mini-btn" type="button" aria-label="Reset line position" title="Center lines">🎯</button>
           </div>
 
           <div id="dragHint" class="drag-hint">👆 Drag lines to fit your face!</div>
         </div>
 
-        <!-- Line Color Dots + Language Dropdown -->
+        <!-- Chalk Line Color Dots (centered cleanly; language lives in top header) -->
         <div class="color-bar">
           <div class="color-dots" role="radiogroup" aria-label="Sketch chalk color">
             <button class="color-dot active" data-color="#FFFDF7" style="--dot:#FFFDF7" type="button" aria-label="Chalk White" aria-checked="true"></button>
@@ -179,7 +192,6 @@
             <button class="color-dot" data-color="#FF75B5" style="--dot:#FF75B5" type="button" aria-label="Berry Pink" aria-checked="false"></button>
             <button class="color-dot" data-color="#64D8FF" style="--dot:#64D8FF" type="button" aria-label="Sky Blue" aria-checked="false"></button>
           </div>
-          <select id="languageSelect" class="lang-select" aria-label="Language" title="Choose language"></select>
         </div>
 
         <!-- Animal Picker Strip -->
@@ -221,10 +233,25 @@
       </div>
     </div>
 
-    <!-- Full-Size Image Viewer Modal -->
-    <div id="fullscreenModal" class="fullscreen-modal hidden" role="dialog" aria-modal="true" aria-label="Full size Spirit Animal image">
+    <!-- iPhone / iPad Safari Install Hint Modal -->
+    <div id="iosInstallModal" class="share-modal hidden" role="dialog" aria-modal="true" aria-labelledby="iosInstallTitle">
+      <div class="share-sheet ios-install-sheet">
+        <div class="share-sheet-header">
+          <h2 id="iosInstallTitle">📲 Install on iPhone / iPad</h2>
+          <button id="closeIosInstallBtn" class="close-modal-btn" type="button" aria-label="Close">✕</button>
+        </div>
+        <ol class="ios-steps">
+          <li id="iosStep1">Tap the <strong>Share</strong> button (⬆️) at the bottom of Safari.</li>
+          <li id="iosStep2">Scroll down and tap <strong>Add to Home Screen</strong> (➕).</li>
+        </ol>
+        <button id="iosInstallDoneBtn" class="big-btn btn-primary" type="button">Got it!</button>
+      </div>
+    </div>
+
+    <!-- Full-Size Share Card Viewer Modal (matches exact Share / Copy card) -->
+    <div id="fullscreenModal" class="fullscreen-modal hidden" role="dialog" aria-modal="true" aria-label="Full size Spirit Animal card">
       <button id="closeFullscreenBtn" class="fullscreen-close-btn" type="button" aria-label="Close full size">✕</button>
-      <img id="fullscreenImage" class="fullscreen-image" alt="Full size Spirit Animal photo">
+      <img id="fullscreenImage" class="fullscreen-image" alt="Full size Spirit Animal share card">
       <button id="fullscreenCopyBtn" class="big-btn btn-primary fullscreen-copy-btn" type="button" aria-label="Copy image and link">
         <span aria-hidden="true">📋</span> <span id="fullscreenCopyLabel">Copy</span>
       </button>
@@ -238,6 +265,8 @@
   <script src="./sounds.js"></script>
   <script src="./qr.js"></script>
   <script src="./animals.js"></script>
+  <script src="./splash.js"></script>
+  <script src="./share.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

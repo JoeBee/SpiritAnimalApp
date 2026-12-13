@@ -427,6 +427,64 @@ html, body {
   text-align: center;
 }
 
+/* Floating 3-2-1 Countdown Toggle Badge (top-left of camera) */
+.camera-timer-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  border: 2px solid rgba(255, 255, 255, 0.72);
+  background: rgba(42, 35, 86, 0.76);
+  color: #FFFDF7;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.camera-timer-badge.active {
+  background: rgba(255, 217, 61, 0.94);
+  color: var(--ink);
+  border-color: #FFFDF7;
+}
+
+.camera-timer-badge:active {
+  transform: scale(0.93);
+}
+
+/* Big Bouncy 3-2-1 Countdown Overlay */
+.countdown-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(24, 16, 56, 0.28);
+  pointer-events: none;
+}
+
+.countdown-number {
+  font-size: clamp(5rem, 22vw, 7.5rem);
+  font-weight: 900;
+  color: #FFD93D;
+  text-shadow: 0 6px 0 #2A2356, 0 0 28px rgba(255, 217, 61, 0.75);
+  animation: countdownPop 0.85s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+@keyframes countdownPop {
+  0% { transform: scale(1.65); opacity: 0.2; }
+  35% { transform: scale(0.95); opacity: 1; }
+  100% { transform: scale(1); opacity: 0.95; }
+}
+
 /* Floating Camera Mode Badge (Front / Back) */
 .camera-mode-badge {
   position: absolute;
@@ -709,17 +767,18 @@ html, body {
   right: 7px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 
 .mini-btn {
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   border-radius: 10px;
   border: 2px solid rgba(255, 255, 255, 0.65);
   background: rgba(42, 35, 86, 0.72);
   color: #FFFDF7;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
+  font-weight: 900;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -754,13 +813,13 @@ html, body {
   opacity: 0;
 }
 
-/* Compact Chalk Color Dots + Language Selector Row */
+/* Centered Chalk Color Dots Row */
 .color-bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 1px 0;
+  justify-content: center;
+  gap: 8px;
+  padding: 2px 0;
   min-width: 0;
   width: 100%;
 }
@@ -768,7 +827,7 @@ html, body {
 .color-dots {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 11px;
   flex-shrink: 0;
 }
 
@@ -1042,6 +1101,37 @@ html, body {
 
 .share-text-link:active {
   opacity: 0.65;
+}
+
+/* iOS Safari Install Guide Steps */
+.ios-steps {
+  margin: 0;
+  padding: 0 0 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.4;
+}
+
+/* Accessibility: honor Reduced Motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .star,
+  .animal-banner,
+  .splash-content,
+  .fullscreen-image,
+  .countdown-number,
+  .ptr-indicator.refreshing .ptr-icon {
+    animation: none !important;
+  }
+  .splash-screen,
+  .ptr-indicator,
+  .flash-overlay,
+  .drag-hint {
+    transition: none !important;
+  }
 }
 
 /* Full-Size Image Lightbox Modal */

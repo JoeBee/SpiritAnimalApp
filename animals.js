@@ -1087,6 +1087,11 @@
     let drawBudget = totalLength * progress;
 
     ctx.save();
+    if (face.angle) {
+      ctx.translate(face.cx, face.cy);
+      ctx.rotate(face.angle);
+      ctx.translate(-face.cx, -face.cy);
+    }
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 

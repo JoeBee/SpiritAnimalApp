@@ -409,6 +409,19 @@
     });
   }
 
+  function playCountdownBeep(isFinal) {
+    const ctx = ensureContext();
+    if (!ctx) return;
+    tone(ctx, {
+      unscaled: true,
+      type: 'triangle',
+      delay: 0,
+      duration: isFinal ? 0.16 : 0.11,
+      freqs: [[0, isFinal ? 880 : 587.33]],
+      vol: 0.22
+    });
+  }
+
   function playAnimalSound(animalId) {
     const ctx = ensureContext();
     if (!ctx) return;
@@ -424,6 +437,7 @@
     playShutter,
     playPop,
     playMagicChime,
+    playCountdownBeep,
     playAnimalSound,
     animalIds: Object.keys(ANIMAL_SOUNDS)
   };

@@ -974,6 +974,27 @@
     lo: ['ແຊຣ໌', 'ແຊຣ໌ຮູບພາບ', 'ແຊຣ໌', 'ຄັດລອກ', 'ບັນທຶກ', 'ຄັດລອກແລ້ວ!', 'ຄັດລອກຂໍ້ຄວາມລິ້ງ']
   };
 
+  const EXTRA_UI = {
+    en: ['en-US', 'Off', '3s', 'Install on iPhone / iPad', 'Tap the Share button (⬆️) at the bottom of Safari.', 'Scroll down and tap Add to Home Screen (➕).', 'Got it!'],
+    es: ['es-ES', 'No', '3s', 'Instalar en iPhone / iPad', 'Toca el botón Compartir (⬆️) abajo en Safari.', 'Desliza y toca Añadir a pantalla de inicio (➕).', '¡Entendido!'],
+    fr: ['fr-FR', 'Non', '3s', 'Installer sur iPhone / iPad', 'Appuie sur Partager (⬆️) en bas de Safari.', 'Choisis Sur l’écran d’accueil (➕).', 'Compris !'],
+    de: ['de-DE', 'Aus', '3s', 'Auf iPhone / iPad installieren', 'Tippe unten in Safari auf Teilen (⬆️).', 'Wähle Zum Home-Bildschirm (➕).', 'Verstanden!'],
+    it: ['it-IT', 'No', '3s', 'Installa su iPhone / iPad', 'Tocca Condividi (⬆️) in basso in Safari.', 'Scorri e tocca Aggiungi alla schermata Home (➕).', 'Capito!'],
+    pt: ['pt-BR', 'Off', '3s', 'Instalar no iPhone / iPad', 'Toque em Compartilhar (⬆️) na parte inferior do Safari.', 'Role e toque em Adicionar à Tela de Início (➕).', 'Entendi!'],
+    ja: ['ja-JP', 'オフ', '3びょう', 'iPhone / iPadにいれる', 'Safariのしたにある共有ボタン（⬆️）をおしてね。', '「ホーム画面に追加」（➕）をえらんでね。', 'わかった！'],
+    ko: ['ko-KR', '끔', '3초', 'iPhone / iPad에 설치', 'Safari 아래의 공유 버튼(⬆️)을 눌러요.', '홈 화면에 추가(➕)를 눌러요.', '알겠어요!'],
+    zh: ['zh-CN', '关', '3秒', '安装到 iPhone / iPad', '点击 Safari 底部的分享按钮 (⬆️)。', '向下滑动并点击“添加到主屏幕” (➕)。', '知道了！'],
+    'zh-TW': ['zh-TW', '關', '3秒', '安裝到 iPhone / iPad', '點一下 Safari 底部的分享按鈕 (⬆️)。', '往下滑並點一下「加入主畫面」 (➕)。', '知道了！'],
+    vi: ['vi-VN', 'Tắt', '3g', 'Cài đặt trên iPhone / iPad', 'Nhấn nút Chia sẻ (⬆️) ở cuối Safari.', 'Cuộn xuống và chọn Thêm vào MH chính (➕).', 'Đã hiểu!'],
+    th: ['th-TH', 'ปิด', '3วิ', 'ติดตั้งบน iPhone / iPad', 'แตะปุ่มแชร์ (⬆️) ด้านล่างของ Safari', 'เลื่อนลงแล้วแตะ เพิ่มไปยังหน้าจอโฮม (➕)', 'เข้าใจแล้ว!'],
+    id: ['id-ID', 'Mati', '3d', 'Pasang di iPhone / iPad', 'Ketuk tombol Bagikan (⬆️) di bawah Safari.', 'Gulir lalu ketuk Tambah ke Layar Utama (➕).', 'Mengerti!'],
+    ms: ['ms-MY', 'Tutup', '3s', 'Pasang di iPhone / iPad', 'Tekan butang Kongsi (⬆️) di bawah Safari.', 'Tatal dan tekan Tambah ke Skrin Utama (➕).', 'Faham!'],
+    tl: ['fil-PH', 'Off', '3s', 'I-install sa iPhone / iPad', 'Pindutin ang Share (⬆️) sa ibaba ng Safari.', 'Mag-scroll at pindutin ang Add to Home Screen (➕).', 'Sige!'],
+    my: ['my-MM', 'ပိတ်', '3စက္ကန့်', 'iPhone / iPad တွင် ထည့်သွင်းရန်', 'Safari အောက်ခြေရှိ Share (⬆️) ခလုတ်ကို နှိပ်ပါ။', 'Add to Home Screen (➕) ကို ရွေးပါ။', 'နားလည်ပြီ!'],
+    km: ['km-KH', 'បិទ', '3វិ', 'ដំឡើងលើ iPhone / iPad', 'ចុចប៊ូតុង ចែករំលែក (⬆️) នៅខាងក្រោម Safari។', 'រំកិលចុះ ហើយចុច បន្ថែមទៅអេក្រង់ដើម (➕)។', 'យល់ហើយ!'],
+    lo: ['lo-LA', 'ປິດ', '3ວິ', 'ຕິດຕັ້ງໃນ iPhone / iPad', 'ກົດປຸ່ມ ແຊຣ໌ (⬆️) ດ້ານລຸ່ມຂອງ Safari.', 'ເລື່ອນລົງແລ້ວກົດ ເພີ່ມໃສ່ໜ້າຈໍຫຼັກ (➕).', 'ເຂົ້າໃຈແລ້ວ!']
+  };
+
   Object.keys(TRANSLATIONS).forEach((code) => {
     const c = CAMERA_UI[code] || CAMERA_UI.en;
     TRANSLATIONS[code].photosBtn = c[0];
@@ -998,6 +1019,14 @@
     TRANSLATIONS[code].downloadPhotoBtn = sm[4];
     TRANSLATIONS[code].toastCopied = sm[5];
     TRANSLATIONS[code].copyLinkTextBtn = sm[6];
+    const ex = EXTRA_UI[code] || EXTRA_UI.en;
+    TRANSLATIONS[code].speechLang = ex[0];
+    TRANSLATIONS[code].timerOff = ex[1];
+    TRANSLATIONS[code].timer3s = ex[2];
+    TRANSLATIONS[code].iosInstallTitle = ex[3];
+    TRANSLATIONS[code].iosStep1 = ex[4];
+    TRANSLATIONS[code].iosStep2 = ex[5];
+    TRANSLATIONS[code].iosGotIt = ex[6];
   });
 
   global.SPIRIT_TRANSLATIONS = TRANSLATIONS;

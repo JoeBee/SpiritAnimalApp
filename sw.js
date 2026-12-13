@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spirit-animal-snap-v33';
+const CACHE_NAME = 'spirit-animal-snap-v34';
 const ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,8 @@ const ASSETS = [
   './sounds.js',
   './qr.js',
   './animals.js',
+  './splash.js',
+  './share.js',
   './app.js',
   './manifest.json',
   './icons/icon.svg',

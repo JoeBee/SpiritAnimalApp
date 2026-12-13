@@ -1,7 +1,7 @@
 /**
- * Spirit Animal Snap — Main Vanilla JS Controller
- * Camera capture, photo upload, animated sketch reveal, touch drag/pinch,
- * playful Web Audio chimes, PNG export/share, and PWA registration.
+ * Spirit Animal Detector — Core Vanilla App Controller
+ * Camera capture, optional 3-2-1 countdown, face/tilt gestures, spoken animal names,
+ * persistent preferences, pull-to-refresh, and PWA install wiring.
  */
 
 (function () {
@@ -15,7 +15,8 @@
     cx: CANVAS_W * 0.5,
     cy: CANVAS_H * 0.54,
     rx: CANVAS_W * 0.25,
-    ry: CANVAS_H * 0.245
+    ry: CANVAS_H * 0.245,
+    angle: 0
   };
 
   // DOM References
@@ -33,6 +34,10 @@
   const cameraModeBtn = document.getElementById('cameraModeBtn');
   const cameraModeIcon = document.getElementById('cameraModeIcon');
   const cameraModeLabel = document.getElementById('cameraModeLabel');
+  const timerToggleBtn = document.getElementById('timerToggleBtn');
+  const timerBadgeLabel = document.getElementById('timerBadgeLabel');
+  const countdownOverlay = document.getElementById('countdownOverlay');
+  const countdownNumber = document.getElementById('countdownNumber');
   const photosBtnLabel = document.getElementById('photosBtnLabel');
   const flipCameraLabel = document.getElementById('flipCameraLabel');
   const retryCameraBtn = document.getElementById('retryCameraBtn');
@@ -50,8 +55,11 @@
   const surpriseBtn = document.getElementById('surpriseBtn');
   const dragHint = document.getElementById('dragHint');
 
-  const zoomOutBtn = document.getElementById('zoomOutBtn');
+  const expandImageBtn = document.getElementById('expandImageBtn');
   const zoomInBtn = document.getElementById('zoomInBtn');
+  const zoomOutBtn = document.getElementById('zoomOutBtn');
+  const tiltLeftBtn = document.getElementById('tiltLeftBtn');
+  const tiltRightBtn = document.getElementById('tiltRightBtn');
   const resetFitBtn = document.getElementById('resetFitBtn');
   const retakeBtn = document.getElementById('retakeBtn');
   const saveBtn = document.getElementById('saveBtn');
@@ -63,29 +71,8 @@
   const ptrIndicator = document.getElementById('ptrIndicator');
   const ptrIcon = document.getElementById('ptrIcon');
   const ptrText = document.getElementById('ptrText');
-  const splashScreen = document.getElementById('splashScreen');
-  const splashCanvas = document.getElementById('splashCanvas');
-  const shareModal = document.getElementById('shareModal');
-  const shareModalTitle = document.getElementById('shareModalTitle');
-  const closeShareBtn = document.getElementById('closeShareBtn');
-  const sharePhotoBtn = document.getElementById('sharePhotoBtn');
-  const sharePhotoLabel = document.getElementById('sharePhotoLabel');
-  const copyShareBtn = document.getElementById('copyShareBtn');
-  const copyShareLabel = document.getElementById('copyShareLabel');
-  const downloadPhotoBtn = document.getElementById('downloadPhotoBtn');
-  const downloadPhotoLabel = document.getElementById('downloadPhotoLabel');
-  const copyLinkTextBtn = document.getElementById('copyLinkTextBtn');
-  const expandImageBtn = document.getElementById('expandImageBtn');
-  const fullscreenModal = document.getElementById('fullscreenModal');
-  const fullscreenImage = document.getElementById('fullscreenImage');
-  const closeFullscreenBtn = document.getElementById('closeFullscreenBtn');
-  const fullscreenCopyBtn = document.getElementById('fullscreenCopyBtn');
-  const fullscreenCopyLabel = document.getElementById('fullscreenCopyLabel');
+  const headerLanguageSelect = document.getElementById('headerLanguageSelect');
   const colorDots = Array.from(document.querySelectorAll('.color-dot'));
-  const languageSelects = [
-    document.getElementById('headerLanguageSelect'),
-    document.getElementById('languageSelect')
-  ].filter(Boolean);
 
   // Translatable label references
   const appTitleEl = document.getElementById('appTitle');
@@ -96,6 +83,16 @@
   const pickPhotoLabelEl = document.getElementById('pickPhotoLabel');
   const newPhotoLabelEl = document.getElementById('newPhotoLabel');
   const savePicLabelEl = document.getElementById('savePicLabel');
+  const shareModalTitle = document.getElementById('shareModalTitle');
+  const sharePhotoLabel = document.getElementById('sharePhotoLabel');
+  const copyShareLabel = document.getElementById('copyShareLabel');
+  const fullscreenCopyLabel = document.getElementById('fullscreenCopyLabel');
+  const downloadPhotoLabel = document.getElementById('downloadPhotoLabel');
+  const copyLinkTextBtn = document.getElementById('copyLinkTextBtn');
+  const iosInstallTitle = document.getElementById('iosInstallTitle');
+  const iosStep1 = document.getElementById('iosStep1');
+  const iosStep2 = document.getElementById('iosStep2');
+  const iosInstallDoneBtn = document.getElementById('iosInstallDoneBtn');
 
   // Offscreen canvas storing the clean captured photo (without lines)
   const photoBuffer = document.createElement('canvas');
@@ -103,20 +100,41 @@
   photoBuffer.height = CANVAS_H;
   const photoCtx = photoBuffer.getContext('2d');
 
-  // Application State
+  // Safe localStorage helpers
+  function loadPref(key, fallback) {
+    try {
+      const v = localStorage.getItem(key);
+      return v !== null ? v : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function savePref(key, value) {
+    try {
+      localStorage.setItem(key, String(value));
+    } catch (_) {}
+  }
+
+  // Application State (restores saved mute & chalk color preferences)
+  const validColors = colorDots.map((d) => d.dataset.color);
+  const savedColor = loadPref('spiritAnimalColor', '#FFFDF7');
+
   const state = {
     stream: null,
     facingMode: 'user',
     activeDeviceId: null,
     isMirrored: true,
     isSwitchingCamera: false,
-    soundEnabled: true,
-    audioCtx: null,
+    timerEnabled: loadPref('spiritAnimalTimer', '0') === '1',
+    countdownTimerId: null,
+    soundEnabled: loadPref('spiritAnimalSound', '1') !== '0',
     deferredInstallPrompt: null,
+    isIosInstallable: false,
     lang: 'en',
     fallbackKind: 'default',
     currentAnimal: window.SPIRIT_ANIMALS[0],
-    sketchColor: '#FFFDF7',
+    sketchColor: validColors.includes(savedColor) ? savedColor : '#FFFDF7',
     face: { ...DEFAULT_FACE },
     baseFace: { ...DEFAULT_FACE },
     animId: null,
@@ -141,17 +159,13 @@
 
   function detectInitialLanguage() {
     const all = window.SPIRIT_TRANSLATIONS || {};
-    try {
-      const saved = localStorage.getItem('spiritAnimalLang');
-      if (saved && all[saved]) return saved;
-    } catch (_) {}
+    const saved = loadPref('spiritAnimalLang', '');
+    if (saved && all[saved]) return saved;
     const raw = (navigator.language || 'en').toLowerCase();
     if ((raw === 'zh-tw' || raw === 'zh-hk' || raw === 'zh-mo' || raw.includes('hant')) && all['zh-TW']) {
       return 'zh-TW';
     }
-    if (raw.startsWith('fil') && all.tl) {
-      return 'tl';
-    }
+    if (raw.startsWith('fil') && all.tl) return 'tl';
     const base = raw.slice(0, 2);
     return all[base] ? base : 'en';
   }
@@ -173,17 +187,40 @@
     }
   }
 
+  function updateTimerUI() {
+    const d = getDict();
+    if (timerToggleBtn) {
+      timerToggleBtn.classList.toggle('active', state.timerEnabled);
+      timerToggleBtn.setAttribute('aria-pressed', String(state.timerEnabled));
+    }
+    if (timerBadgeLabel) {
+      timerBadgeLabel.textContent = state.timerEnabled ? d.timer3s : d.timerOff;
+    }
+  }
+
+  function updateSoundUI() {
+    soundIcon.textContent = state.soundEnabled ? '🔊' : '🔇';
+    soundBtn.setAttribute('aria-pressed', String(state.soundEnabled));
+    soundBtn.setAttribute('aria-label', state.soundEnabled ? 'Sound on' : 'Sound off');
+  }
+
+  function updateColorUI() {
+    colorDots.forEach((d) => {
+      const isMe = d.dataset.color === state.sketchColor;
+      d.classList.toggle('active', isMe);
+      d.setAttribute('aria-checked', String(isMe));
+    });
+  }
+
   function applyLanguage(langCode) {
     const all = window.SPIRIT_TRANSLATIONS || {};
     state.lang = all[langCode] ? langCode : 'en';
     document.documentElement.lang = state.lang;
-    try {
-      localStorage.setItem('spiritAnimalLang', state.lang);
-    } catch (_) {}
+    savePref('spiritAnimalLang', state.lang);
 
-    languageSelects.forEach((sel) => {
-      if (sel.value !== state.lang) sel.value = state.lang;
-    });
+    if (headerLanguageSelect && headerLanguageSelect.value !== state.lang) {
+      headerLanguageSelect.value = state.lang;
+    }
 
     const d = getDict();
     appTitleEl.textContent = d.appTitle;
@@ -201,12 +238,16 @@
     if (fullscreenCopyLabel) fullscreenCopyLabel.textContent = d.copyBtn;
     if (downloadPhotoLabel) downloadPhotoLabel.textContent = d.downloadPhotoBtn;
     if (copyLinkTextBtn) copyLinkTextBtn.textContent = d.copyLinkTextBtn;
+    if (iosInstallTitle) iosInstallTitle.textContent = `📲 ${d.iosInstallTitle}`;
+    if (iosStep1) iosStep1.textContent = d.iosStep1;
+    if (iosStep2) iosStep2.textContent = d.iosStep2;
+    if (iosInstallDoneBtn) iosInstallDoneBtn.textContent = d.iosGotIt;
     if (photosBtnLabel) photosBtnLabel.textContent = d.photosBtn;
     if (flipCameraLabel) flipCameraLabel.textContent = d.flipCamera;
     updateCameraModeUI();
+    updateTimerUI();
     updateFallbackTexts();
 
-    // Update animal picker labels and active banner without restarting animation
     const chips = animalPicker.querySelectorAll('.animal-chip');
     chips.forEach((chip) => {
       const animal = window.SPIRIT_ANIMALS.find((a) => a.id === chip.dataset.id);
@@ -222,47 +263,75 @@
   }
 
   function initLanguageDropdown() {
+    if (!headerLanguageSelect) return;
     const all = window.SPIRIT_TRANSLATIONS || {};
     state.lang = detectInitialLanguage();
-    languageSelects.forEach((sel) => {
-      sel.innerHTML = '';
-      Object.keys(all).forEach((code) => {
-        const opt = document.createElement('option');
-        opt.value = code;
-        opt.textContent = all[code].label;
-        sel.appendChild(opt);
-      });
-      sel.value = state.lang;
-      sel.addEventListener('change', () => {
-        playPop();
-        applyLanguage(sel.value);
-      });
+    headerLanguageSelect.innerHTML = '';
+    Object.keys(all).forEach((code) => {
+      const opt = document.createElement('option');
+      opt.value = code;
+      opt.textContent = all[code].label;
+      headerLanguageSelect.appendChild(opt);
+    });
+    headerLanguageSelect.value = state.lang;
+    headerLanguageSelect.addEventListener('change', () => {
+      playPop();
+      applyLanguage(headerLanguageSelect.value);
     });
   }
 
-  // --- Playful Vanilla Web Audio Helpers (delegated to sounds.js) ---
-  function playShutterSound() {
-    if (state.soundEnabled && window.SPIRIT_SOUNDS) {
-      window.SPIRIT_SOUNDS.playShutter();
+  // --- Audio & Spoken Animal Names (for pre-readers) ---
+  let speechDelayTimer = null;
+
+  function stopSpeech() {
+    clearTimeout(speechDelayTimer);
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (_) {}
     }
+  }
+
+  function speakAnimalName(animal) {
+    if (!state.soundEnabled || !animal || !('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance !== 'function') {
+      return;
+    }
+    stopSpeech();
+    const copy = getAnimalCopy(animal);
+    const d = getDict();
+    // Speak cheerfully right after the animal's sound effect finishes
+    speechDelayTimer = setTimeout(() => {
+      if (!state.soundEnabled) return;
+      try {
+        const utter = new window.SpeechSynthesisUtterance(copy.title);
+        utter.lang = d.speechLang || state.lang || 'en-US';
+        utter.rate = 0.96;
+        utter.pitch = 1.15;
+        utter.volume = 0.95;
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(utter);
+      } catch (_) {}
+    }, 820);
+  }
+
+  function playShutterSound() {
+    if (state.soundEnabled && window.SPIRIT_SOUNDS) window.SPIRIT_SOUNDS.playShutter();
   }
 
   function playMagicChime() {
-    if (state.soundEnabled && window.SPIRIT_SOUNDS) {
-      window.SPIRIT_SOUNDS.playMagicChime();
-    }
+    if (state.soundEnabled && window.SPIRIT_SOUNDS) window.SPIRIT_SOUNDS.playMagicChime();
   }
 
   function playPop() {
-    if (state.soundEnabled && window.SPIRIT_SOUNDS) {
-      window.SPIRIT_SOUNDS.playPop();
-    }
+    if (state.soundEnabled && window.SPIRIT_SOUNDS) window.SPIRIT_SOUNDS.playPop();
+  }
+
+  function playCountdownBeep(isFinal) {
+    if (state.soundEnabled && window.SPIRIT_SOUNDS) window.SPIRIT_SOUNDS.playCountdownBeep(isFinal);
   }
 
   function playCurrentAnimalSound(animal) {
-    if (state.soundEnabled && window.SPIRIT_SOUNDS && animal) {
-      window.SPIRIT_SOUNDS.playAnimalSound(animal.id);
-    }
+    if (!state.soundEnabled || !animal) return;
+    if (window.SPIRIT_SOUNDS) window.SPIRIT_SOUNDS.playAnimalSound(animal.id);
+    speakAnimalName(animal);
   }
 
   // --- Toast Helper ---
@@ -271,9 +340,7 @@
     toastEl.textContent = message;
     toastEl.classList.remove('hidden');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      toastEl.classList.add('hidden');
-    }, 2400);
+    toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2400);
   }
 
   // --- Camera Handling ---
@@ -284,7 +351,16 @@
     if (cameraModeLabel) cameraModeLabel.textContent = isRear ? d.camBack : d.camFront;
   }
 
+  function cancelCountdown() {
+    if (state.countdownTimerId) {
+      clearTimeout(state.countdownTimerId);
+      state.countdownTimerId = null;
+    }
+    if (countdownOverlay) countdownOverlay.classList.add('hidden');
+  }
+
   function stopCamera() {
+    cancelCountdown();
     if (state.stream) {
       state.stream.getTracks().forEach((t) => t.stop());
       state.stream = null;
@@ -298,30 +374,28 @@
     cameraFallback.classList.remove('hidden');
     faceGuide.classList.add('hidden');
     if (cameraModeBtn) cameraModeBtn.classList.add('hidden');
+    if (timerToggleBtn) timerToggleBtn.classList.add('hidden');
   }
 
   function hideCameraFallback() {
     cameraFallback.classList.add('hidden');
     faceGuide.classList.remove('hidden');
     if (cameraModeBtn) cameraModeBtn.classList.remove('hidden');
+    if (timerToggleBtn) timerToggleBtn.classList.remove('hidden');
   }
 
   async function openStreamForMode(desiredMode, previousDeviceId) {
     const baseDims = { width: { ideal: 1080 }, height: { ideal: 1440 } };
 
-    // 1) Try exact facingMode first (most reliable on iOS Safari & Android Chrome)
     try {
       return await navigator.mediaDevices.getUserMedia({
         video: Object.assign({ facingMode: { exact: desiredMode } }, baseDims),
         audio: false
       });
     } catch (err) {
-      if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
-        throw err;
-      }
+      if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) throw err;
     }
 
-    // 2) Fallback: enumerate video devices and pick the opposite camera by label or deviceId
     if (navigator.mediaDevices.enumerateDevices) {
       try {
         const devices = await navigator.mediaDevices.enumerateDevices();
@@ -343,7 +417,6 @@
       } catch (_) {}
     }
 
-    // 3) Final fallback: ideal facingMode (works on single-camera laptops/devices)
     return await navigator.mediaDevices.getUserMedia({
       video: Object.assign({ facingMode: { ideal: desiredMode } }, baseDims),
       audio: false
@@ -360,7 +433,6 @@
       return;
     }
 
-    // Brief pause when flipping so mobile hardware releases the previous sensor cleanly
     if (isFlip) {
       await new Promise((r) => setTimeout(r, 120));
     }
@@ -373,7 +445,6 @@
       const settings = track && track.getSettings ? track.getSettings() : {};
       const newDeviceId = settings.deviceId || null;
 
-      // Reflect actual camera facing mode when the browser reports it
       if (settings.facingMode === 'environment' || settings.facingMode === 'user') {
         state.facingMode = settings.facingMode;
       }
@@ -413,7 +484,6 @@
     }
   }
 
-  // Draw any image or video source into photoBuffer using cover-fit cropping
   function drawCoverToPhotoBuffer(source, srcW, srcH, mirrorX) {
     const targetAspect = CANVAS_W / CANVAS_H;
     const srcAspect = srcW / srcH;
@@ -442,8 +512,6 @@
     photoCtx.restore();
   }
 
-  // Optional progressive enhancement: if the browser natively provides FaceDetector,
-  // gently center the sketch over the detected face. Otherwise keep the face guide oval.
   async function autoFitFaceIfSupported() {
     state.baseFace = { ...DEFAULT_FACE };
     state.face = { ...DEFAULT_FACE };
@@ -459,18 +527,16 @@
             cx: box.x + box.width * 0.5,
             cy: box.y + box.height * 0.48,
             rx: box.width * 0.54,
-            ry: box.height * 0.56
+            ry: box.height * 0.56,
+            angle: 0
           };
           state.baseFace = detected;
           state.face = { ...detected };
         }
       }
-    } catch (_) {
-      // Gracefully fall back to DEFAULT_FACE
-    }
+    } catch (_) {}
   }
 
-  // Pick a random Spirit Animal (preferring a different one than current)
   function pickRandomAnimal(avoidCurrent) {
     const list = window.SPIRIT_ANIMALS;
     if (list.length <= 1) return list[0];
@@ -485,13 +551,8 @@
     return candidate;
   }
 
-  // Snap from live camera
-  async function handleSnap() {
-    if (!state.stream || video.readyState < 2) {
-      await startCamera();
-      return;
-    }
-
+  async function captureNow() {
+    cancelCountdown();
     playShutterSound();
     flashOverlay.classList.add('flash');
     requestAnimationFrame(() => {
@@ -509,22 +570,65 @@
     await enterResultView();
   }
 
-  // Handle photo file upload fallback
+  function startCountdownCapture() {
+    let remaining = 3;
+    countdownOverlay.classList.remove('hidden');
+
+    function tick() {
+      if (!state.stream) {
+        cancelCountdown();
+        return;
+      }
+      if (remaining <= 0) {
+        captureNow();
+        return;
+      }
+      countdownNumber.textContent = String(remaining);
+      countdownNumber.style.animation = 'none';
+      void countdownNumber.offsetWidth;
+      countdownNumber.style.animation = '';
+      playCountdownBeep(remaining === 1);
+      remaining--;
+      state.countdownTimerId = setTimeout(tick, 900);
+    }
+
+    tick();
+  }
+
+  async function handleSnap() {
+    if (!state.stream || video.readyState < 2) {
+      await startCamera();
+      return;
+    }
+    // Tapping SNAP while counting down cancels the countdown cleanly
+    if (state.countdownTimerId) {
+      cancelCountdown();
+      playPop();
+      return;
+    }
+    if (state.timerEnabled) {
+      startCountdownCapture();
+    } else {
+      await captureNow();
+    }
+  }
+
   function handlePhotoFile(file) {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = async () => {
-        playShutterSound();
-        drawCoverToPhotoBuffer(img, img.naturalWidth, img.naturalHeight, false);
-        stopCamera();
-        await enterResultView();
-      };
-      img.onerror = () => showToast(getDict().toastPhotoErr);
-      img.src = reader.result;
+    const objUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = async () => {
+      URL.revokeObjectURL(objUrl);
+      playShutterSound();
+      drawCoverToPhotoBuffer(img, img.naturalWidth, img.naturalHeight, false);
+      stopCamera();
+      await enterResultView();
     };
-    reader.readAsDataURL(file);
+    img.onerror = () => {
+      URL.revokeObjectURL(objUrl);
+      showToast(getDict().toastPhotoErr);
+    };
+    img.src = objUrl;
   }
 
   async function enterResultView() {
@@ -535,12 +639,12 @@
     cameraView.classList.add('hidden');
     resultView.classList.remove('hidden');
 
-    const chosen = pickRandomAnimal(false);
-    selectAnimal(chosen, true);
+    selectAnimal(pickRandomAnimal(false), true);
   }
 
   function returnToCamera() {
     cancelAnimationFrame(state.animId);
+    stopSpeech();
     resultView.classList.add('hidden');
     cameraView.classList.remove('hidden');
     startCamera();
@@ -550,7 +654,6 @@
   function renderFrame(progress) {
     resultCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
     resultCtx.drawImage(photoBuffer, 0, 0);
-
     window.drawSpiritAnimal(resultCtx, state.currentAnimal, state.face, {
       color: state.sketchColor,
       progress
@@ -559,13 +662,20 @@
 
   function animateSketchReveal() {
     cancelAnimationFrame(state.animId);
-    const duration = 1050; // ms
+    const reducedMotion = Boolean(
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+    if (reducedMotion) {
+      state.animProgress = 1;
+      renderFrame(1);
+      return;
+    }
+
+    const duration = 1050;
     const startTime = performance.now();
 
     function step(now) {
-      const elapsed = now - startTime;
-      const t = Math.min(1, elapsed / duration);
-      // Smooth ease-out curve so final sparkles pop nicely
+      const t = Math.min(1, (now - startTime) / duration);
       const eased = 1 - Math.pow(1 - t, 2.2);
       state.animProgress = eased;
       renderFrame(eased);
@@ -587,7 +697,6 @@
     animalTitle.textContent = copy.title;
     animalDesc.textContent = copy.description;
 
-    // Retrigger gentle banner pop
     animalBanner.style.animation = 'none';
     void animalBanner.offsetWidth;
     animalBanner.style.animation = '';
@@ -597,9 +706,7 @@
       const active = chip.dataset.id === a.id;
       chip.classList.toggle('active', active);
       chip.setAttribute('aria-pressed', String(active));
-      if (active) {
-        chip.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }
+      if (active) chip.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
   }
 
@@ -610,7 +717,6 @@
     animateSketchReveal();
   }
 
-  // Build animal picker chips dynamically from SPIRIT_ANIMALS
   function initAnimalPicker() {
     animalPicker.innerHTML = '';
     window.SPIRIT_ANIMALS.forEach((animal) => {
@@ -621,83 +727,27 @@
       btn.setAttribute('aria-pressed', 'false');
       const copy = getAnimalCopy(animal);
       btn.innerHTML = `<span class="chip-emoji" aria-hidden="true">${animal.emoji}</span><span class="chip-name">${copy.name}</span>`;
-      btn.addEventListener('click', () => {
-        selectAnimal(animal, true);
-      });
+      btn.addEventListener('click', () => selectAnimal(animal, true));
       animalPicker.appendChild(btn);
     });
   }
 
-  // --- Drag & Pinch-to-Zoom on Result Canvas ---
+  // --- Share, Copy, Full-Size Card & iOS Install Controller (from share.js) ---
+  const shareCtrl = window.SPIRIT_SHARE.create({
+    photoBuffer,
+    getState: () => state,
+    getDict,
+    getAnimalCopy,
+    playPop,
+    playMagicChime,
+    showToast
+  });
+
+  // --- Drag, Pinch-to-Zoom & Two-Finger Twist Rotation on Result Canvas ---
   const activePointers = new Map();
   let dragStart = null;
   let pinchStart = null;
   let topLeftTapStart = null;
-
-  async function preparePendingExport() {
-    const { outCanvas, payload } = renderExportCanvas();
-    const filename = `spirit-animal-${state.currentAnimal.id}.png`;
-    const blob = await new Promise((resolve) => outCanvas.toBlob(resolve, 'image/png'));
-    if (!blob) return null;
-    const file = new File([blob], filename, { type: 'image/png' });
-    const dataUrl = outCanvas.toDataURL('image/png');
-    pendingExport = { blob, file, dataUrl, filename, payload };
-    return pendingExport;
-  }
-
-  function openFullscreenImage() {
-    if (!fullscreenModal || !fullscreenImage) return;
-    playPop();
-    renderFrame(1);
-    fullscreenImage.src = resultCanvas.toDataURL('image/png');
-    fullscreenModal.classList.remove('hidden');
-    // Pre-build a fresh share card (with text, link & QR) so tapping Copy is instant
-    pendingExport = null;
-    preparePendingExport().catch(() => {});
-  }
-
-  function closeFullscreenImage() {
-    if (fullscreenModal) fullscreenModal.classList.add('hidden');
-  }
-
-  if (fullscreenCopyBtn) {
-    fullscreenCopyBtn.addEventListener('click', async (e) => {
-      e.stopPropagation();
-      playPop();
-      const exp = pendingExport || (await preparePendingExport());
-      if (!exp) return;
-      const result = await tryCopyImageCard(exp.blob, exp.payload, exp.dataUrl);
-      if (result) showToast(getDict().toastCopied);
-    });
-  }
-
-  if (expandImageBtn) {
-    expandImageBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      openFullscreenImage();
-    });
-  }
-
-  if (closeFullscreenBtn) {
-    closeFullscreenBtn.addEventListener('click', () => {
-      playPop();
-      closeFullscreenImage();
-    });
-  }
-
-  if (fullscreenModal) {
-    fullscreenModal.addEventListener('click', (e) => {
-      if (e.target === fullscreenModal || e.target === fullscreenImage) {
-        closeFullscreenImage();
-      }
-    });
-  }
-
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && fullscreenModal && !fullscreenModal.classList.contains('hidden')) {
-      closeFullscreenImage();
-    }
-  });
 
   function canvasCoordsFromEvent(e) {
     const rect = resultCanvas.getBoundingClientRect();
@@ -719,6 +769,7 @@
     state.face.ry = Math.max(70, Math.min(340, state.face.ry));
     state.face.cx = Math.max(40, Math.min(CANVAS_W - 40, state.face.cx));
     state.face.cy = Math.max(80, Math.min(CANVAS_H - 40, state.face.cy));
+    state.face.angle = Math.max(-1.05, Math.min(1.05, state.face.angle || 0));
   }
 
   resultCanvas.addEventListener('pointerdown', (e) => {
@@ -735,9 +786,10 @@
     } else if (activePointers.size === 2) {
       topLeftTapStart = null;
       const pts = Array.from(activePointers.values());
-      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
       pinchStart = {
-        dist: Math.max(10, dist),
+        dist: Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)),
+        angle: Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x),
+        faceAngle: state.face.angle || 0,
         rx: state.face.rx,
         ry: state.face.ry,
         midX: (pts[0].x + pts[1].x) / 2,
@@ -766,6 +818,7 @@
     } else if (activePointers.size === 2 && pinchStart) {
       const pts = Array.from(activePointers.values());
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const curAngle = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
       const scale = dist / pinchStart.dist;
       const midX = (pts[0].x + pts[1].x) / 2;
       const midY = (pts[0].y + pts[1].y) / 2;
@@ -774,6 +827,7 @@
       state.face.ry = pinchStart.ry * scale;
       state.face.cx = pinchStart.cx + (midX - pinchStart.midX);
       state.face.cy = pinchStart.cy + (midY - pinchStart.midY);
+      state.face.angle = pinchStart.faceAngle + (curAngle - pinchStart.angle);
       clampFace();
       hideDragHintOnce();
       renderFrame(1);
@@ -782,9 +836,7 @@
 
   function clearPointer(e) {
     const wasTopLeftTap = Boolean(
-      e.type === 'pointerup' &&
-      topLeftTapStart &&
-      topLeftTapStart.id === e.pointerId
+      e.type === 'pointerup' && topLeftTapStart && topLeftTapStart.id === e.pointerId
     );
     topLeftTapStart = null;
 
@@ -799,14 +851,14 @@
     }
 
     if (wasTopLeftTap) {
-      openFullscreenImage();
+      shareCtrl.openFullscreenCard();
     }
   }
 
   resultCanvas.addEventListener('pointerup', clearPointer);
   resultCanvas.addEventListener('pointercancel', clearPointer);
 
-  // Fit Toolbar Buttons
+  // Fit Toolbar Buttons (Zoom, Tilt Left/Right, Center Reset)
   function scaleFace(factor) {
     playPop();
     state.face.rx *= factor;
@@ -816,399 +868,58 @@
     renderFrame(1);
   }
 
+  function tiltFace(deltaDeg) {
+    playPop();
+    state.face.angle = (state.face.angle || 0) + (deltaDeg * Math.PI) / 180;
+    clampFace();
+    hideDragHintOnce();
+    renderFrame(1);
+  }
+
+  if (expandImageBtn) {
+    expandImageBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      shareCtrl.openFullscreenCard();
+    });
+  }
+
   zoomInBtn.addEventListener('click', () => scaleFace(1.1));
   zoomOutBtn.addEventListener('click', () => scaleFace(0.9));
+  if (tiltLeftBtn) tiltLeftBtn.addEventListener('click', () => tiltFace(-8));
+  if (tiltRightBtn) tiltRightBtn.addEventListener('click', () => tiltFace(8));
   resetFitBtn.addEventListener('click', () => {
     playPop();
-    state.face = { ...state.baseFace };
+    state.face = { ...state.baseFace, angle: 0 };
     renderFrame(1);
     showToast(getDict().toastCentered);
   });
 
-  // --- Color Picker ---
+  // --- Persisted Chalk Color Picker ---
   colorDots.forEach((dot) => {
     dot.addEventListener('click', () => {
       playPop();
       state.sketchColor = dot.dataset.color;
-      colorDots.forEach((d) => {
-        const isMe = d === dot;
-        d.classList.toggle('active', isMe);
-        d.setAttribute('aria-checked', String(isMe));
-      });
+      savePref('spiritAnimalColor', state.sketchColor);
+      updateColorUI();
       renderFrame(1);
     });
   });
 
-  // --- Social Share Link & Hype Caption Builder ---
-  const PUBLIC_APP_URL = 'https://joebee.github.io/SpiritAnimalApp/';
-
-  function getShareUrl() {
-    const loc = window.location;
-    if (!loc || loc.protocol === 'file:' || /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/i.test(loc.hostname)) {
-      return PUBLIC_APP_URL;
-    }
-    const cleanPath = (loc.pathname || '/').replace(/\/index\.html$/i, '/');
-    return `${loc.origin}${cleanPath}`;
-  }
-
-  function buildSocialSharePayload(animal, copy) {
-    const d = getDict();
-    const shareUrl = getShareUrl();
-    const messageOnly = (d.shareHype || 'My Spirit Animal is {emoji} {title} 🐾\n— {desc}\n✨ Find out yours!')
-      .replace('{emoji}', animal.emoji)
-      .replace('{title}', copy.title)
-      .replace('{desc}', copy.description);
-    const title = `🦄 ${d.shareTitle.replace('{title}', copy.title)} | Spirit Animal Detector`;
-    const text = `${messageOnly}\n${shareUrl}`;
-    return { title, messageOnly, text, url: shareUrl };
-  }
-
-  // Holds the pre-rendered export PNG & payload while the Share Modal is open
-  let pendingExport = null;
-
-  async function tryCopyCaption(text) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      try {
-        await navigator.clipboard.writeText(text);
-        return true;
-      } catch (_) {}
-    }
-    // Classic fallback for browsers where Clipboard API is restricted
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      const ok = document.execCommand('copy');
-      ta.remove();
-      return Boolean(ok);
-    } catch (_) {
-      return false;
-    }
-  }
-
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-
-  async function tryCopyImageCard(blob, payload, dataUrl) {
-    if (navigator.clipboard && navigator.clipboard.write && typeof window.ClipboardItem === 'function') {
-      // 1) Try image/png + text/html (rich apps paste image + clickable text; chat apps paste the image card instead of dropping it for text/plain)
-      if (dataUrl && payload) {
-        try {
-          const safeMsgHtml = escapeHtml(payload.messageOnly).replace(/\n/g, '<br>\n');
-          const safeUrl = escapeHtml(payload.url);
-          const html = `<p>${safeMsgHtml}<br>\n<a href="${safeUrl}">${safeUrl}</a></p><img src="${dataUrl}" alt="${escapeHtml(payload.title)}">`;
-          const htmlBlob = new Blob([html], { type: 'text/html' });
-          await navigator.clipboard.write([
-            new window.ClipboardItem({
-              'image/png': Promise.resolve(blob),
-              'text/html': Promise.resolve(htmlBlob)
-            })
-          ]);
-          return 'image+html';
-        } catch (_) {}
-      }
-
-      // 2) Fallback: image/png only (Promise-wrapped for Safari compatibility)
-      try {
-        await navigator.clipboard.write([
-          new window.ClipboardItem({ 'image/png': Promise.resolve(blob) })
-        ]);
-        return 'image';
-      } catch (_) {}
-
-      // 3) Secondary attempt with direct Blob for older Chromium builds
-      try {
-        await navigator.clipboard.write([
-          new window.ClipboardItem({ 'image/png': blob })
-        ]);
-        return 'image';
-      } catch (_) {}
-    }
-
-    // 4) Final fallback only if browser blocks image clipboard entirely
-    const ok = await tryCopyCaption((payload && payload.text) || '');
-    return ok ? 'text' : false;
-  }
-
-  function wrapCanvasText(ctx, text, maxWidth, maxLines) {
-    const words = text.split(/\s+/);
-    const lines = [];
-    let current = '';
-
-    for (let i = 0; i < words.length; i++) {
-      const word = words[i];
-      const test = current ? `${current} ${word}` : word;
-      if (ctx.measureText(test).width <= maxWidth) {
-        current = test;
-      } else {
-        if (current) {
-          lines.push(current);
-          current = word;
-        } else {
-          // Handle CJK / Thai / unbroken long strings character-by-character
-          let chunk = '';
-          for (const ch of word) {
-            if (ctx.measureText(chunk + ch).width > maxWidth && chunk) {
-              lines.push(chunk);
-              chunk = ch;
-              if (lines.length >= maxLines) break;
-            } else {
-              chunk += ch;
-            }
-          }
-          current = chunk;
-        }
-        if (lines.length >= maxLines) break;
-      }
-    }
-    if (current && lines.length < maxLines) {
-      lines.push(current);
-    }
-    return lines.slice(0, maxLines);
-  }
-
-  function renderExportCanvas() {
-    const copy = getAnimalCopy(state.currentAnimal);
-    const payload = buildSocialSharePayload(state.currentAnimal, copy);
-
-    const FOOTER_H = 216;
-    const outCanvas = document.createElement('canvas');
-    outCanvas.width = CANVAS_W;
-    outCanvas.height = CANVAS_H + FOOTER_H;
-    const ctx = outCanvas.getContext('2d');
-
-    // 1) Draw photo + rough-sketched Spirit Animal on top
-    ctx.drawImage(photoBuffer, 0, 0);
-    window.drawSpiritAnimal(ctx, state.currentAnimal, state.face, {
-      color: state.sketchColor,
-      progress: 1
-    });
-
-    // 2) Draw storybook share card footer containing the multi-line message + link + small QR code
-    ctx.save();
-    ctx.fillStyle = '#FFF9EC';
-    ctx.fillRect(0, CANVAS_H, CANVAS_W, FOOTER_H);
-
-    // Sunny gold divider stripe
-    ctx.fillStyle = '#FFD93D';
-    ctx.fillRect(0, CANVAS_H, CANVAS_W, 8);
-
-    const hasQR = Boolean(window.SPIRIT_QR && window.SPIRIT_QR.drawQRCode);
-    const qrBoxSize = 172;
-    const qrX = CANVAS_W - qrBoxSize - 20;
-    const qrY = CANVAS_H + 8 + Math.round((FOOTER_H - 8 - qrBoxSize) / 2);
-
-    // Text column sits cleanly to the left of the QR code (or full-width if QR unavailable)
-    const textCenterX = hasQR ? Math.round((qrX - 12) / 2) : CANVAS_W / 2;
-    const textMaxW = hasQR ? qrX - 36 : CANVAS_W - 48;
-
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-
-    // Render each explicit newline cleanly (headline, em-dash description, friendly call-to-action)
-    const rawLines = payload.messageOnly.split('\n').filter(Boolean);
-    const line1 = rawLines[0] || '';
-    const line2 = rawLines[1] || '';
-    const line3 = rawLines[2] || '';
-
-    ctx.fillStyle = '#2A2356';
-    ctx.font = '900 24px ui-rounded, "Comic Sans MS", system-ui, sans-serif';
-    ctx.fillText(line1, textCenterX, CANVAS_H + 42, textMaxW);
-
-    ctx.fillStyle = '#5F5989';
-    ctx.font = '800 19px ui-rounded, "Comic Sans MS", system-ui, sans-serif';
-    ctx.fillText(line2, textCenterX, CANVAS_H + 78, textMaxW);
-
-    ctx.fillStyle = '#5B4BDF';
-    ctx.font = '900 20px ui-rounded, "Comic Sans MS", system-ui, sans-serif';
-    ctx.fillText(line3, textCenterX, CANVAS_H + 114, textMaxW);
-
-    // Clean link pill under text
-    const shortUrl = payload.url.replace(/^https?:\/\//, '').replace(/\/$/, '');
-    const urlLabel = `🦄 ${shortUrl}`;
-    ctx.font = '900 19px ui-rounded, system-ui, sans-serif';
-    const pillW = Math.min(textMaxW, ctx.measureText(urlLabel).width + 38);
-    const pillH = 42;
-    const pillX = textCenterX - pillW / 2;
-    const pillY = CANVAS_H + FOOTER_H - pillH - 18;
-    const r = 21;
-
-    ctx.fillStyle = '#5B4BDF';
-    ctx.beginPath();
-    ctx.moveTo(pillX + r, pillY);
-    ctx.lineTo(pillX + pillW - r, pillY);
-    ctx.arcTo(pillX + pillW, pillY, pillX + pillW, pillY + r, r);
-    ctx.lineTo(pillX + pillW, pillY + pillH - r);
-    ctx.arcTo(pillX + pillW, pillY + pillH, pillX + pillW - r, pillY + pillH, r);
-    ctx.lineTo(pillX + r, pillY + pillH);
-    ctx.arcTo(pillX, pillY + pillH, pillX, pillY + pillH - r, r);
-    ctx.lineTo(pillX, pillY + r);
-    ctx.arcTo(pillX, pillY, pillX + r, pillY, r);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = '#FFFDF7';
-    ctx.fillText(urlLabel, textCenterX, pillY + pillH / 2 + 1, pillW - 22);
-
-    // Crisp scannable QR code on the right side of the footer (opens the app directly)
-    if (hasQR) {
-      try {
-        window.SPIRIT_QR.drawQRCode(ctx, payload.url, qrX, qrY, qrBoxSize, '#1F1A3D', '#FFFFFF');
-        ctx.strokeStyle = '#E5DCFF';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(qrX, qrY, qrBoxSize, qrBoxSize);
-      } catch (_) {}
-    }
-    ctx.restore();
-
-    return { outCanvas, copy, payload };
-  }
-
-  function closeShareModal() {
-    if (shareModal) shareModal.classList.add('hidden');
-  }
-
-  function downloadPendingPhoto(alsoCopied) {
-    if (!pendingExport) return;
-    const url = URL.createObjectURL(pendingExport.blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = pendingExport.filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
-    const d = getDict();
-    showToast(alsoCopied ? d.toastSavedCopied : d.toastSaved);
-  }
-
-  // Open Save / Share Modal with pre-built PNG share card
-  async function handleSavePicture() {
-    playMagicChime();
-
-    const exp = await preparePendingExport();
-    if (!exp) {
-      showToast(getDict().toastSaveErr);
-      return;
-    }
-
-    if (shareModal) shareModal.classList.remove('hidden');
-
-    // Automatically copy the share card image + rich text to the clipboard
-    tryCopyImageCard(exp.blob, exp.payload, exp.dataUrl);
-  }
-
-  // Share Modal Button Handlers (synchronous user gestures for iOS/Android Web Share!)
-  if (closeShareBtn) {
-    closeShareBtn.addEventListener('click', () => {
-      playPop();
-      closeShareModal();
-    });
-  }
-
-  if (shareModal) {
-    shareModal.addEventListener('click', (e) => {
-      if (e.target === shareModal) closeShareModal();
-    });
-  }
-
-  if (sharePhotoBtn) {
-    sharePhotoBtn.addEventListener('click', async () => {
-      if (!pendingExport) return;
-      const d = getDict();
-      const caption = pendingExport.payload.text;
-
-      // Copy is part of sharing: ensure image card + formatted text are on the clipboard too
-      tryCopyImageCard(pendingExport.blob, pendingExport.payload, pendingExport.dataUrl);
-
-      if (navigator.share) {
-        // 1) Share image file + clean multi-line text (single link, no OMG, no hashtags)
-        const shareData = {
-          title: pendingExport.payload.title,
-          text: caption,
-          files: [pendingExport.file]
-        };
-        try {
-          if (!navigator.canShare || navigator.canShare(shareData)) {
-            await navigator.share(shareData);
-            showToast(d.toastShared);
-            return;
-          }
-        } catch (err) {
-          if (err && err.name === 'AbortError') return;
-        }
-
-        // 2) Fallback: share clean text + single link if browser doesn't support file sharing
-        try {
-          await navigator.share({
-            title: pendingExport.payload.title,
-            text: pendingExport.payload.messageOnly,
-            url: pendingExport.payload.url
-          });
-          showToast(d.toastShared);
-          return;
-        } catch (err) {
-          if (err && err.name === 'AbortError') return;
-        }
-      }
-
-      // 3) Desktop/no-Web-Share fallback: copy image card + formatted text directly
-      const copied = await tryCopyImageCard(pendingExport.blob, pendingExport.payload, pendingExport.dataUrl);
-      if (copied) {
-        showToast(d.toastCopied);
-      } else {
-        downloadPendingPhoto(false);
-      }
-    });
-  }
-
-  if (copyShareBtn) {
-    copyShareBtn.addEventListener('click', async () => {
-      if (!pendingExport) return;
-      playPop();
-      const result = await tryCopyImageCard(pendingExport.blob, pendingExport.payload, pendingExport.dataUrl);
-      if (result) showToast(getDict().toastCopied);
-    });
-  }
-
-  if (downloadPhotoBtn) {
-    downloadPhotoBtn.addEventListener('click', async () => {
-      playPop();
-      const copied = pendingExport ? await tryCopyCaption(pendingExport.payload.text) : false;
-      downloadPendingPhoto(copied);
-    });
-  }
-
-  if (copyLinkTextBtn) {
-    copyLinkTextBtn.addEventListener('click', async () => {
-      if (!pendingExport) return;
-      playPop();
-      const ok = await tryCopyCaption(pendingExport.payload.text);
-      if (ok) showToast(getDict().toastCopied);
-    });
-  }
-
-  // --- Wire Up Buttons ---
+  // --- Wire Main Buttons ---
   snapBtn.addEventListener('click', handleSnap);
-
   flipCameraBtn.addEventListener('click', handleFlipCamera);
-  if (cameraModeBtn) {
-    cameraModeBtn.addEventListener('click', handleFlipCamera);
+  if (cameraModeBtn) cameraModeBtn.addEventListener('click', handleFlipCamera);
+
+  if (timerToggleBtn) {
+    timerToggleBtn.addEventListener('click', () => {
+      playPop();
+      state.timerEnabled = !state.timerEnabled;
+      savePref('spiritAnimalTimer', state.timerEnabled ? '1' : '0');
+      updateTimerUI();
+    });
   }
 
-  retryCameraBtn.addEventListener('click', () => {
-    playPop();
-    startCamera();
-  });
+  retryCameraBtn.addEventListener('click', () => { playPop(); startCamera(); });
 
   photoUploadInput.addEventListener('change', (e) => {
     handlePhotoFile(e.target.files[0]);
@@ -1220,32 +931,33 @@
     e.target.value = '';
   });
 
-  surpriseBtn.addEventListener('click', () => {
-    selectAnimal(pickRandomAnimal(true), true);
-  });
-
-  if (animalSoundBtn) {
-    animalSoundBtn.addEventListener('click', () => {
-      playCurrentAnimalSound(state.currentAnimal);
-    });
-  }
-
-  retakeBtn.addEventListener('click', () => {
-    playPop();
-    returnToCamera();
-  });
-
-  saveBtn.addEventListener('click', handleSavePicture);
+  surpriseBtn.addEventListener('click', () => selectAnimal(pickRandomAnimal(true), true));
+  if (animalSoundBtn) animalSoundBtn.addEventListener('click', () => playCurrentAnimalSound(state.currentAnimal));
+  retakeBtn.addEventListener('click', () => { playPop(); returnToCamera(); });
+  saveBtn.addEventListener('click', () => shareCtrl.openShareModal());
 
   soundBtn.addEventListener('click', () => {
     state.soundEnabled = !state.soundEnabled;
-    soundIcon.textContent = state.soundEnabled ? '🔊' : '🔇';
-    soundBtn.setAttribute('aria-pressed', String(state.soundEnabled));
-    soundBtn.setAttribute('aria-label', state.soundEnabled ? 'Sound on' : 'Sound off');
+    savePref('spiritAnimalSound', state.soundEnabled ? '1' : '0');
+    updateSoundUI();
     if (state.soundEnabled) playPop();
+    else stopSpeech();
   });
 
-  // --- PWA Install Prompt & Service Worker ---
+  // --- PWA Install Prompt (Android Chrome + iPhone/iPad Safari Hint) ---
+  function detectIosSafariInstallable() {
+    const ua = navigator.userAgent || '';
+    const isIos = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isStandalone = Boolean(window.navigator.standalone) ||
+      Boolean(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    return isIos && !isStandalone;
+  }
+
+  state.isIosInstallable = detectIosSafariInstallable();
+  if (state.isIosInstallable) {
+    installBtn.classList.remove('hidden');
+  }
+
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     state.deferredInstallPrompt = e;
@@ -1253,14 +965,16 @@
   });
 
   installBtn.addEventListener('click', async () => {
-    if (!state.deferredInstallPrompt) return;
-    state.deferredInstallPrompt.prompt();
-    const result = await state.deferredInstallPrompt.userChoice;
-    if (result.outcome === 'accepted') {
-      showToast(getDict().toastInstalled);
+    playPop();
+    if (state.deferredInstallPrompt) {
+      state.deferredInstallPrompt.prompt();
+      const result = await state.deferredInstallPrompt.userChoice;
+      if (result.outcome === 'accepted') showToast(getDict().toastInstalled);
+      state.deferredInstallPrompt = null;
+      installBtn.classList.add('hidden');
+    } else if (state.isIosInstallable) {
+      shareCtrl.openIosInstallModal();
     }
-    state.deferredInstallPrompt = null;
-    installBtn.classList.add('hidden');
   });
 
   if ('serviceWorker' in navigator) {
@@ -1281,9 +995,7 @@
 
     window.addEventListener('touchstart', (e) => {
       if (refreshing || e.touches.length !== 1) return;
-      // Don't hijack dragging sketch lines on the canvas
       if (e.target && e.target.closest && e.target.closest('#resultCanvas')) return;
-      // Don't hijack scrolling the animal grid unless it is already at the top
       if (e.target && e.target.closest && e.target.closest('#animalPicker') && animalPicker.scrollTop > 0) return;
       if ((window.scrollY || document.documentElement.scrollTop || 0) > 2) return;
 
@@ -1307,7 +1019,6 @@
         return;
       }
 
-      // Smooth damped drag distance
       const pull = Math.min(115, dy * 0.55);
       const d = getDict();
       ready = pull >= THRESHOLD;
@@ -1356,475 +1067,13 @@
     window.addEventListener('touchcancel', finishPull, { passive: true });
   }
 
-  // --- Quick Animated Splash Screen (Flying Stick-Figures + Dramatic Finale!) ---
-  function initSplashScreen() {
-    if (!splashScreen || !splashCanvas || !window.SPIRIT_ANIMALS || !window.drawSpiritAnimal) return;
-
-    const splashContent = splashScreen.querySelector('.splash-content');
-    const ctx = splashCanvas.getContext('2d');
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    let viewW = window.innerWidth;
-    let viewH = window.innerHeight;
-
-    function resizeSplash() {
-      viewW = window.innerWidth;
-      viewH = window.innerHeight;
-      splashCanvas.width = Math.round(viewW * dpr);
-      splashCanvas.height = Math.round(viewH * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    resizeSplash();
-    window.addEventListener('resize', resizeSplash);
-
-    // Alternate dramatic finale between 'lion' (chomp!) and 'owl' (swoop away!)
-    let finaleMode = 'lion';
-    try {
-      const prev = localStorage.getItem('spiritSplashFinale');
-      finaleMode = prev === 'lion' ? 'owl' : 'lion';
-      localStorage.setItem('spiritSplashFinale', finaleMode);
-    } catch (_) {
-      finaleMode = Math.random() < 0.5 ? 'lion' : 'owl';
-    }
-
-    const colors = ['#FFFDF7', '#FFD93D', '#5CF2C7', '#FF8CC6', '#64D8FF'];
-    const showcaseIds = ['owl', 'butterfly', 'rabbit', 'unicorn', 'wolf', 'dragon', 'cat', 'shark'];
-    const showcase = showcaseIds
-      .map((id) => window.SPIRIT_ANIMALS.find((a) => a.id === id))
-      .filter(Boolean);
-
-    const baseSize = Math.max(24, Math.min(40, Math.min(viewW, viewH) * 0.08));
-    const lanes = [0.13, 0.23, 0.32, 0.70, 0.80, 0.88, 0.18, 0.84];
-
-    const flyers = showcase.map((animal, i) => {
-      const dir = i % 2 === 0 ? 1 : -1;
-      const startX = dir === 1 ? -baseSize * 2.2 - i * 34 : viewW + baseSize * 2.2 + i * 34;
-      const endX = dir === 1 ? viewW + baseSize * 2.6 : -baseSize * 2.6;
-      return {
-        animal,
-        dir,
-        startX,
-        endX,
-        yFrac: lanes[i % lanes.length],
-        amp: 12 + (i % 3) * 7,
-        freq: 2.2 + (i % 4) * 0.45,
-        phase: i * 1.1,
-        size: baseSize * (0.85 + (i % 3) * 0.12),
-        color: colors[i % colors.length],
-        delay: (i % 4) * 0.07
-      };
-    });
-
-    const FINALE_START = 1050;
-    const IMPACT_TIME = 1580;
-    const DURATION = 2580;
-    const startTime = performance.now();
-    let rafId = null;
-    let dismissed = false;
-    let burstSpawned = false;
-    const particles = [];
-
-    function spawnBurst(cx, cy, count, palette) {
-      for (let i = 0; i < count; i++) {
-        const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
-        const speed = 120 + Math.random() * 240;
-        particles.push({
-          x: cx + (Math.random() - 0.5) * 40,
-          y: cy + (Math.random() - 0.5) * 24,
-          vx: Math.cos(ang) * speed,
-          vy: Math.sin(ang) * speed - 60,
-          size: 4 + Math.random() * 6,
-          color: palette[i % palette.length],
-          born: performance.now(),
-          life: 620 + Math.random() * 300,
-          isFeather: finaleMode === 'owl' && i % 2 === 0
-        });
-      }
-    }
-
-    function dismissSplash() {
-      if (dismissed) return;
-      dismissed = true;
-      splashScreen.classList.add('fade-out');
-      window.removeEventListener('resize', resizeSplash);
-      setTimeout(() => {
-        cancelAnimationFrame(rafId);
-        splashScreen.classList.add('hidden');
-      }, 460);
-    }
-
-    splashScreen.addEventListener('click', dismissSplash);
-
-    function drawTrailStar(x, y, r, color, alpha) {
-      ctx.save();
-      ctx.strokeStyle = color;
-      ctx.globalAlpha = alpha;
-      ctx.lineWidth = 2;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(x - r, y);
-      ctx.lineTo(x + r, y);
-      ctx.moveTo(x, y - r);
-      ctx.lineTo(x, y + r);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Draw a big playful rough-sketched chomping Lion head!
-    function drawChompingLion(x, y, r, jawOpen, elapsed) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-
-      const drawOutline = (fn, color, lw) => {
-        ctx.strokeStyle = 'rgba(24, 16, 56, 0.58)';
-        ctx.lineWidth = lw + 5;
-        fn();
-        ctx.stroke();
-        ctx.strokeStyle = color;
-        ctx.lineWidth = lw;
-        fn();
-        ctx.stroke();
-      };
-
-      // Wild spiky sun mane
-      const spikes = 16;
-      const wobble = Math.sin(elapsed * 0.025) * 0.06;
-      drawOutline(() => {
-        ctx.beginPath();
-        for (let i = 0; i <= spikes * 2; i++) {
-          const a = wobble + (i / (spikes * 2)) * Math.PI * 2;
-          const rad = i % 2 === 0 ? r * 1.18 : r * 0.86;
-          const px = Math.cos(a) * rad;
-          const py = Math.sin(a) * rad;
-          if (i === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-      }, '#FFD93D', 5.5);
-
-      // Round lion ears
-      [-0.58, 0.58].forEach((side) => {
-        drawOutline(() => {
-          ctx.beginPath();
-          ctx.arc(side * r, -0.68 * r, r * 0.22, 0, Math.PI * 2);
-        }, '#FFFDF7', 4.5);
-      });
-
-      // Determined playful eyes & angled brows
-      [-0.32, 0.32].forEach((side) => {
-        drawOutline(() => {
-          ctx.beginPath();
-          ctx.arc(side * r, -0.22 * r, r * 0.1, 0, Math.PI * 2);
-        }, '#FFFDF7', 4);
-        drawOutline(() => {
-          ctx.beginPath();
-          ctx.moveTo((side - Math.sign(side) * 0.18) * r, -0.38 * r);
-          ctx.lineTo((side + Math.sign(side) * 0.14) * r, -0.30 * r);
-        }, '#FFD93D', 4);
-      });
-
-      // Broad lion nose
-      drawOutline(() => {
-        ctx.beginPath();
-        ctx.moveTo(-0.16 * r, -0.02 * r);
-        ctx.lineTo(0.16 * r, -0.02 * r);
-        ctx.lineTo(0, 0.12 * r);
-        ctx.closePath();
-      }, '#FFFDF7', 4.5);
-
-      // Big animated chomping jaws + sharp fangs!
-      const gap = (0.08 + jawOpen * 0.56) * r;
-      const mouthW = 0.58 * r;
-      const upperY = 0.16 * r;
-      const lowerY = upperY + gap;
-
-      // Upper jaw + fangs pointing down
-      drawOutline(() => {
-        ctx.beginPath();
-        ctx.moveTo(-mouthW, upperY);
-        ctx.lineTo(-mouthW * 0.65, upperY);
-        ctx.lineTo(-mouthW * 0.48, upperY + 0.22 * r);
-        ctx.lineTo(-mouthW * 0.30, upperY);
-        ctx.lineTo(mouthW * 0.30, upperY);
-        ctx.lineTo(mouthW * 0.48, upperY + 0.22 * r);
-        ctx.lineTo(mouthW * 0.65, upperY);
-        ctx.lineTo(mouthW, upperY);
-      }, '#FFFDF7', 5);
-
-      // Lower jaw + fangs pointing up
-      drawOutline(() => {
-        ctx.beginPath();
-        ctx.moveTo(-mouthW * 0.92, upperY + gap * 0.35);
-        ctx.quadraticCurveTo(0, lowerY + 0.24 * r, mouthW * 0.92, upperY + gap * 0.35);
-        ctx.moveTo(-mouthW * 0.42, lowerY);
-        ctx.lineTo(-mouthW * 0.30, lowerY - 0.16 * r);
-        ctx.lineTo(-mouthW * 0.18, lowerY);
-        ctx.moveTo(mouthW * 0.18, lowerY);
-        ctx.lineTo(mouthW * 0.30, lowerY - 0.16 * r);
-        ctx.lineTo(mouthW * 0.42, lowerY);
-      }, '#FFFDF7', 5);
-
-      ctx.restore();
-    }
-
-    // Draw a big dramatic swooping stick-figure Owl with flapping wings & grabby talons!
-    function drawSwoopingOwl(x, y, r, flapPhase, tilt, gripping) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(tilt);
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-
-      const drawOutline = (fn, color, lw) => {
-        ctx.strokeStyle = 'rgba(24, 16, 56, 0.58)';
-        ctx.lineWidth = lw + 5;
-        fn();
-        ctx.stroke();
-        ctx.strokeStyle = color;
-        ctx.lineWidth = lw;
-        fn();
-        ctx.stroke();
-      };
-
-      const wingLift = Math.sin(flapPhase) * 0.55 * r;
-
-      // Sweeping left & right feathered wings
-      [-1, 1].forEach((dir) => {
-        drawOutline(() => {
-          ctx.beginPath();
-          ctx.moveTo(dir * 0.45 * r, -0.05 * r);
-          ctx.quadraticCurveTo(dir * 1.45 * r, -0.65 * r - wingLift, dir * 2.15 * r, -0.15 * r - wingLift * 1.2);
-          ctx.lineTo(dir * 1.65 * r, 0.18 * r - wingLift * 0.65);
-          ctx.lineTo(dir * 1.85 * r, 0.32 * r - wingLift * 0.4);
-          ctx.quadraticCurveTo(dir * 1.15 * r, 0.42 * r - wingLift * 0.2, dir * 0.48 * r, 0.28 * r);
-        }, '#FFFDF7', 5);
-      });
-
-      // Owl body / head oval
-      drawOutline(() => {
-        ctx.beginPath();
-        ctx.ellipse(0, 0.05 * r, 0.56 * r, 0.68 * r, 0, 0, Math.PI * 2);
-      }, '#FFFDF7', 5);
-
-      // Sweeping feathered ear tufts
-      [-1, 1].forEach((dir) => {
-        drawOutline(() => {
-          ctx.beginPath();
-          ctx.moveTo(dir * 0.16 * r, -0.52 * r);
-          ctx.lineTo(dir * 0.62 * r, -0.96 * r);
-          ctx.lineTo(dir * 0.48 * r, -0.44 * r);
-        }, '#FFD93D', 5);
-      });
-
-      // Big bright round owl eyes + diamond beak
-      [-0.24, 0.24].forEach((side) => {
-        drawOutline(() => {
-          ctx.beginPath();
-          ctx.arc(side * r, -0.18 * r, 0.2 * r, 0, Math.PI * 2);
-        }, '#FFD93D', 4.5);
-        ctx.fillStyle = '#FFFDF7';
-        ctx.beginPath();
-        ctx.arc(side * r, -0.18 * r, 0.06 * r, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      drawOutline(() => {
-        ctx.beginPath();
-        ctx.moveTo(0, -0.08 * r);
-        ctx.lineTo(-0.11 * r, 0.06 * r);
-        ctx.lineTo(0, 0.2 * r);
-        ctx.lineTo(0.11 * r, 0.06 * r);
-        ctx.closePath();
-      }, '#FFD93D', 4);
-
-      // Reaching / clutching talons underneath
-      const clawSpread = gripping ? 0.10 : 0.17;
-      [-0.24, 0.24].forEach((side) => {
-        drawOutline(() => {
-          ctx.beginPath();
-          ctx.moveTo(side * r, 0.66 * r);
-          ctx.lineTo(side * r, 0.96 * r);
-          ctx.moveTo(side * r, 0.94 * r);
-          ctx.lineTo((side - clawSpread) * r, 1.12 * r);
-          ctx.moveTo(side * r, 0.94 * r);
-          ctx.lineTo(side * r, 1.16 * r);
-          ctx.moveTo(side * r, 0.94 * r);
-          ctx.lineTo((side + clawSpread) * r, 1.12 * r);
-        }, '#FFD93D', 4.5);
-      });
-
-      ctx.restore();
-    }
-
-    function drawParticles(now) {
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i];
-        const age = now - p.born;
-        if (age >= p.life) {
-          particles.splice(i, 1);
-          continue;
-        }
-        const dt = age / 1000;
-        const alpha = Math.max(0, 1 - age / p.life);
-        const px = p.x + p.vx * dt;
-        const py = p.y + p.vy * dt + 220 * dt * dt;
-
-        if (p.isFeather) {
-          ctx.save();
-          ctx.translate(px, py);
-          ctx.rotate(dt * 4);
-          ctx.strokeStyle = p.color;
-          ctx.globalAlpha = alpha;
-          ctx.lineWidth = 2.5;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(-p.size, 0);
-          ctx.quadraticCurveTo(0, -p.size * 0.7, p.size, 0);
-          ctx.stroke();
-          ctx.restore();
-        } else {
-          drawTrailStar(px, py, p.size, p.color, alpha);
-        }
-      }
-    }
-
-    function frame(now) {
-      const elapsed = now - startTime;
-      const tNorm = elapsed / DURATION;
-
-      ctx.clearRect(0, 0, viewW, viewH);
-
-      // 1) Background flying stick-figure animal parade
-      flyers.forEach((f) => {
-        const localT = (tNorm - f.delay) / (0.85 - f.delay * 0.5);
-        if (localT < -0.05 || localT > 1.15) return;
-
-        const x = f.startX + (f.endX - f.startX) * localT;
-        const y = viewH * f.yFrac + Math.sin(localT * Math.PI * f.freq + f.phase) * f.amp;
-        const tilt = Math.cos(localT * Math.PI * f.freq + f.phase) * 0.16 * f.dir;
-
-        drawTrailStar(x - f.dir * f.size * 1.35, y + 6, 5, f.color, 0.72);
-        drawTrailStar(x - f.dir * f.size * 2.05, y - 8, 3.5, '#FFD93D', 0.5);
-
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(tilt);
-        window.drawSpiritAnimal(
-          ctx,
-          f.animal,
-          { cx: 0, cy: 0, rx: f.size, ry: f.size * 1.15 },
-          { color: f.color, progress: 1, baseLineWidth: Math.max(2.2, f.size * 0.075) }
-        );
-        ctx.restore();
-      });
-
-      // 2) Dramatic box exit finale (Lion Chomp OR Owl Swoop-Away!)
-      if (elapsed >= FINALE_START) {
-        const cx = viewW * 0.5;
-        const cy = viewH * 0.5;
-        const heroR = Math.max(66, Math.min(115, Math.min(viewW, viewH) * 0.22));
-
-        if (finaleMode === 'lion') {
-          if (elapsed < IMPACT_TIME) {
-            // Lunge in from left with jaws opening wide!
-            const p = (elapsed - FINALE_START) / (IMPACT_TIME - FINALE_START);
-            const easeIn = p * p;
-            const lx = -heroR * 1.8 + (cx + heroR * 1.8) * easeIn;
-            const ly = cy + Math.sin(p * Math.PI) * -18;
-            const jawOpen = Math.min(1, p * 1.35);
-            drawChompingLion(lx, ly, heroR, jawOpen, elapsed);
-
-            // Box trembles nervously right before getting chomped!
-            if (splashContent && p > 0.65) {
-              const shake = Math.sin(elapsed * 0.09) * 6;
-              splashContent.style.transform = `translate(${shake}px, 0) scale(${1 + (p - 0.65) * 0.12})`;
-            }
-          } else {
-            // CHOMP! Crunch the box into gold crumbs & zoom off!
-            if (!burstSpawned) {
-              burstSpawned = true;
-              spawnBurst(cx, cy, 24, ['#FFD93D', '#FFFDF7', '#FF8CC6', '#5CF2C7']);
-            }
-            const pAfter = Math.min(1, (elapsed - IMPACT_TIME) / (DURATION - IMPACT_TIME));
-            const snapT = Math.min(1, (elapsed - IMPACT_TIME) / 140);
-            const jawOpen = Math.max(0.02, 1 - snapT * 0.98);
-
-            // Rapidly crunch & vanish the title box inside the Lion's bite!
-            if (splashContent) {
-              if (snapT < 1) {
-                const sy = Math.max(0.05, 1 - snapT * 0.95);
-                const sx = 1 + snapT * 0.15 - snapT * snapT * 0.7;
-                splashContent.style.transform = `scale(${sx.toFixed(2)}, ${sy.toFixed(2)})`;
-                splashContent.style.opacity = String(Math.max(0, 1 - snapT * 1.25));
-              } else {
-                splashContent.style.opacity = '0';
-                splashContent.style.transform = 'scale(0)';
-              }
-            }
-
-            // Lion bounces after the bite and darts off to the right
-            const exitP = Math.max(0, (pAfter - 0.16) / 0.84);
-            const lx = cx + exitP * exitP * (viewW * 0.7 + heroR * 2.2);
-            const ly = cy - Math.sin(Math.min(1, pAfter * 2.5) * Math.PI) * 26;
-            drawChompingLion(lx, ly, heroR * (1 + Math.sin(snapT * Math.PI) * 0.12), jawOpen, elapsed);
-          }
-        } else {
-          // Giant stick-figure Owl swoops down from top-left, grabs the box, and carries it away!
-          const boxH = splashContent ? splashContent.offsetHeight : 110;
-          const grabY = cy - boxH * 0.5 - heroR * 0.88;
-
-          if (elapsed < IMPACT_TIME) {
-            const p = (elapsed - FINALE_START) / (IMPACT_TIME - FINALE_START);
-            const ease = 1 - Math.pow(1 - p, 2);
-            const ox = -heroR * 2.2 + (cx + heroR * 2.2) * ease;
-            const oy = -heroR * 1.4 + (grabY + heroR * 1.4) * ease;
-            const tilt = (1 - ease) * 0.32;
-            drawSwoopingOwl(ox, oy, heroR * 0.9, elapsed * 0.024, tilt, false);
-          } else {
-            if (!burstSpawned) {
-              burstSpawned = true;
-              spawnBurst(cx, cy - boxH * 0.4, 20, ['#FFFDF7', '#FFD93D', '#64D8FF']);
-            }
-            const pAfter = Math.min(1, (elapsed - IMPACT_TIME) / (DURATION - IMPACT_TIME));
-            const lift = pAfter * pAfter;
-            const dx = lift * (viewW * 0.78 + heroR * 2.4);
-            const dy = -lift * (viewH * 0.72 + heroR * 2.2);
-            const ox = cx + dx;
-            const oy = grabY + dy;
-            const tilt = -0.26 * Math.min(1, pAfter * 2.2);
-
-            // Carry the title box dangling right beneath the Owl's talons!
-            if (splashContent) {
-              const sway = Math.sin(pAfter * Math.PI * 3) * 6;
-              const boxScale = Math.max(0.55, 1 - pAfter * 0.35);
-              splashContent.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) rotate(${(-14 * Math.min(1, pAfter * 2) + sway).toFixed(1)}deg) scale(${boxScale.toFixed(2)})`;
-              splashContent.style.opacity = String(Math.max(0, 1 - Math.max(0, pAfter - 0.65) * 3));
-            }
-
-            drawSwoopingOwl(ox, oy, heroR * 0.9, elapsed * 0.032, tilt, true);
-          }
-        }
-      }
-
-      drawParticles(now);
-
-      if (elapsed >= DURATION && !dismissed) {
-        dismissSplash();
-      }
-      if (!splashScreen.classList.contains('hidden')) {
-        rafId = requestAnimationFrame(frame);
-      }
-    }
-
-    rafId = requestAnimationFrame(frame);
-  }
-
   // --- Initialize App ---
   initLanguageDropdown();
   initAnimalPicker();
+  updateSoundUI();
+  updateColorUI();
   applyLanguage(state.lang);
   initPullToRefresh();
-  initSplashScreen();
+  if (window.SPIRIT_SPLASH) window.SPIRIT_SPLASH.init();
   startCamera();
 })();

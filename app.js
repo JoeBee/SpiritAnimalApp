@@ -60,6 +60,9 @@
   const soundIcon = document.getElementById('soundIcon');
   const installBtn = document.getElementById('installBtn');
   const toastEl = document.getElementById('toast');
+  const ptrIndicator = document.getElementById('ptrIndicator');
+  const ptrIcon = document.getElementById('ptrIcon');
+  const ptrText = document.getElementById('ptrText');
   const colorDots = Array.from(document.querySelectorAll('.color-dot'));
   const languageSelects = [
     document.getElementById('headerLanguageSelect'),
@@ -890,9 +893,97 @@
     });
   }
 
+  // --- Pull-to-Refresh for Phones & Installed PWAs ---
+  function initPullToRefresh() {
+    if (!ptrIndicator) return;
+    const THRESHOLD = 72;
+    let startX = 0;
+    let startY = 0;
+    let pulling = false;
+    let ready = false;
+    let refreshing = false;
+
+    window.addEventListener('touchstart', (e) => {
+      if (refreshing || e.touches.length !== 1) return;
+      // Don't hijack dragging sketch lines on the canvas
+      if (e.target && e.target.closest && e.target.closest('#resultCanvas')) return;
+      // Don't hijack scrolling the animal grid unless it is already at the top
+      if (e.target && e.target.closest && e.target.closest('#animalPicker') && animalPicker.scrollTop > 0) return;
+      if ((window.scrollY || document.documentElement.scrollTop || 0) > 2) return;
+
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      pulling = true;
+      ready = false;
+    }, { passive: true });
+
+    window.addEventListener('touchmove', (e) => {
+      if (!pulling || refreshing || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - startX;
+      const dy = e.touches[0].clientY - startY;
+
+      if (dy <= 10 || Math.abs(dx) > dy * 0.85) {
+        if (dy < -8) {
+          pulling = false;
+          ptrIndicator.style.opacity = '0';
+          ptrIndicator.style.transform = 'translate(-50%, -110%)';
+        }
+        return;
+      }
+
+      // Smooth damped drag distance
+      const pull = Math.min(115, dy * 0.55);
+      const d = getDict();
+      ready = pull >= THRESHOLD;
+
+      ptrIndicator.classList.add('dragging');
+      ptrIndicator.classList.toggle('ready', ready);
+      ptrIndicator.style.opacity = String(Math.min(1, pull / 32));
+      ptrIndicator.style.transform = `translate(-50%, ${Math.round(pull - 42)}px)`;
+      if (ptrIcon) ptrIcon.textContent = ready ? '🔄' : '⬇️';
+      if (ptrText) ptrText.textContent = ready ? d.ptrRelease : d.ptrPull;
+
+      if (e.cancelable) e.preventDefault();
+    }, { passive: false });
+
+    function finishPull() {
+      if (!pulling || refreshing) return;
+      pulling = false;
+      ptrIndicator.classList.remove('dragging');
+
+      if (ready) {
+        refreshing = true;
+        const d = getDict();
+        ptrIndicator.classList.add('ready', 'refreshing');
+        ptrIndicator.style.opacity = '1';
+        ptrIndicator.style.transform = 'translate(-50%, 16px)';
+        if (ptrIcon) ptrIcon.textContent = '🔄';
+        if (ptrText) ptrText.textContent = d.ptrRefreshing;
+        playPop();
+
+        const reloadNow = () => window.location.reload();
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.getRegistration()
+            .then((reg) => (reg ? reg.update().catch(() => {}) : null))
+            .finally(() => setTimeout(reloadNow, 260));
+        } else {
+          setTimeout(reloadNow, 260);
+        }
+      } else {
+        ptrIndicator.classList.remove('ready');
+        ptrIndicator.style.opacity = '0';
+        ptrIndicator.style.transform = 'translate(-50%, -110%)';
+      }
+    }
+
+    window.addEventListener('touchend', finishPull, { passive: true });
+    window.addEventListener('touchcancel', finishPull, { passive: true });
+  }
+
   // --- Initialize App ---
   initLanguageDropdown();
   initAnimalPicker();
   applyLanguage(state.lang);
+  initPullToRefresh();
   startCamera();
 })();

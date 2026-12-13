@@ -911,6 +911,27 @@
     lo: ['ຮູບພາບ', 'ສະຫຼັບກ້ອງ', 'ໜ້າ', 'ຫຼັງ', 'ປ່ຽນເປັນກ້ອງຫຼັງແລ້ວ!', 'ປ່ຽນເປັນກ້ອງໜ້າແລ້ວ!', 'ອຸປະກອນນີ້ມີກ້ອງພຽງຕົວດຽວ.']
   };
 
+  const PTR_UI = {
+    en: ['Pull to refresh', 'Release to refresh!', 'Refreshing...'],
+    es: ['Desliza para recargar', '¡Suelta para recargar!', 'Recargando...'],
+    fr: ['Tirer pour actualiser', 'Relâcher pour actualiser !', 'Actualisation...'],
+    de: ['Zum Aktualisieren ziehen', 'Loslassen zum Aktualisieren!', 'Wird geladen...'],
+    it: ['Trascina per aggiornare', 'Rilascia per aggiornare!', 'Aggiornamento...'],
+    pt: ['Puxe para atualizar', 'Solte para atualizar!', 'Atualizando...'],
+    ja: ['ひっぱってこうしん', 'はなしてこうしん！', 'こうしんちゅう...'],
+    ko: ['당겨서 새로고침', '놓아서 새로고침!', '새로고침 중...'],
+    zh: ['下拉刷新', '松开立即刷新！', '正在刷新...'],
+    'zh-TW': ['下拉重新整理', '放開立即重新整理！', '重新整理中...'],
+    vi: ['Kéo xuống để làm mới', 'Thả ra để làm mới!', 'Đang làm mới...'],
+    th: ['ดึงลงเพื่อรีเฟรช', 'ปล่อยเพื่อรีเฟรช!', 'กำลังรีเฟรช...'],
+    id: ['Tarik untuk muat ulang', 'Lepas untuk muat ulang!', 'Memuat ulang...'],
+    ms: ['Tarik untuk segar semula', 'Lepaskan untuk segar semula!', 'Menyegarkan...'],
+    tl: ['Hilahin para i-refresh', 'Bitawan para i-refresh!', 'Nire-refresh...'],
+    my: ['ပြန်တင်ရန် အောက်ဆွဲပါ', 'ပြန်တင်ရန် လွှတ်လိုက်ပါ!', 'ပြန်တင်နေသည်...'],
+    km: ['ទាញចុះដើម្បីផ្ទុកឡើងវិញ', 'លែងដើម្បីផ្ទុកឡើងវិញ!', 'កំពុងផ្ទុកឡើងវិញ...'],
+    lo: ['ດຶງລົງເພື່ອໂຫຼດໃໝ່', 'ປ່ອຍເພື່ອໂຫຼດໃໝ່!', 'ກຳລັງໂຫຼດໃໝ່...']
+  };
+
   Object.keys(TRANSLATIONS).forEach((code) => {
     const c = CAMERA_UI[code] || CAMERA_UI.en;
     TRANSLATIONS[code].photosBtn = c[0];
@@ -920,6 +941,10 @@
     TRANSLATIONS[code].toastBackCam = c[4];
     TRANSLATIONS[code].toastFrontCam = c[5];
     TRANSLATIONS[code].toastOneCam = c[6];
+    const p = PTR_UI[code] || PTR_UI.en;
+    TRANSLATIONS[code].ptrPull = p[0];
+    TRANSLATIONS[code].ptrRelease = p[1];
+    TRANSLATIONS[code].ptrRefreshing = p[2];
   });
 
   global.SPIRIT_TRANSLATIONS = TRANSLATIONS;

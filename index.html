@@ -15,6 +15,12 @@
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
+  <!-- Pull-to-Refresh Indicator (for phone & standalone PWA) -->
+  <div id="ptrIndicator" class="ptr-indicator" aria-hidden="true">
+    <span id="ptrIcon" class="ptr-icon">⬇️</span>
+    <span id="ptrText" class="ptr-text">Pull to refresh</span>
+  </div>
+
   <div class="bg-doodles" aria-hidden="true">
     <span class="star star-1">★</span>
     <span class="star star-2">✦</span>
@@ -45,7 +51,7 @@
     <main class="stage-area">
       <!-- CAMERA VIEW -->
       <section id="cameraView" class="stage-card" aria-label="Camera view">
-        <div class="viewport-frame">
+        <div class="viewport-frame camera-frame">
           <video id="cameraVideo" autoplay playsinline muted></video>
 
           <!-- Friendly face alignment guide (leaves generous headroom for ears & mane) -->

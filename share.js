@@ -28,6 +28,29 @@
       .replace(/"/g, '&quot;');
   }
 
+  function wrapCanvasText(ctx, text, maxWidth, maxLines) {
+    const clean = String(text || '').trim();
+    if (!clean) return [];
+    if (ctx.measureText(clean).width <= maxWidth) return [clean];
+
+    const words = clean.split(/\s+/);
+    if (words.length <= 1) return [clean];
+
+    const lines = [];
+    let current = words[0];
+    for (let i = 1; i < words.length; i++) {
+      const next = `${current} ${words[i]}`;
+      if (ctx.measureText(next).width <= maxWidth || lines.length >= maxLines - 1) {
+        current = next;
+      } else {
+        lines.push(current);
+        current = words[i];
+      }
+    }
+    if (current) lines.push(current);
+    return lines;
+  }
+
   async function tryCopyText(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       try {
@@ -116,6 +139,7 @@
     const iosInstallDoneBtn = document.getElementById('iosInstallDoneBtn');
 
     let pendingExport = null;
+    let pendingExportPromise = null;
 
     function buildSocialSharePayload(animal, copy) {
       const d = getDict();
@@ -217,6 +241,89 @@
       return { outCanvas, copy, payload };
     }
 
+    function renderFullscreenCanvas() {
+      const state = getState();
+      const copy = getAnimalCopy(state.currentAnimal);
+      const payload = buildSocialSharePayload(state.currentAnimal, copy);
+
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = CANVAS_W;
+      outCanvas.height = CANVAS_H;
+      const ctx = outCanvas.getContext('2d');
+
+      // 1) Draw photo + rough-sketched Spirit Animal (no share footer / QR / URL)
+      ctx.drawImage(photoBuffer, 0, 0);
+      global.drawSpiritAnimal(ctx, state.currentAnimal, state.face, {
+        color: state.sketchColor,
+        progress: 1
+      });
+
+      // 2) Overlay only the Spirit Animal headline & description directly over the image
+      const rawLines = payload.messageOnly.split('\n').filter(Boolean);
+      const headline = rawLines[0] || `My Spirit Animal is ${state.currentAnimal.emoji} ${copy.title}`;
+      const description = copy.description || '';
+
+      ctx.save();
+      const maxTextW = CANVAS_W - 64;
+      const headlineFont = '900 32px ui-rounded, "Comic Sans MS", system-ui, sans-serif';
+      const descFont = '800 24px ui-rounded, "Comic Sans MS", system-ui, sans-serif';
+
+      ctx.font = headlineFont;
+      const headlineLines = wrapCanvasText(ctx, headline, maxTextW, 2);
+      ctx.font = descFont;
+      const descLines = wrapCanvasText(ctx, description, maxTextW, 2);
+
+      const headlineLH = 40;
+      const descLH = 32;
+      const gap = headlineLines.length && descLines.length ? 10 : 0;
+      const bottomPad = 32;
+      const totalH = headlineLines.length * headlineLH + gap + descLines.length * descLH;
+      const startY = CANVAS_H - bottomPad - totalH;
+
+      // Soft dark bottom gradient scrim so overlaid text stays crisp on any photo
+      const scrimTop = Math.max(0, Math.min(CANVAS_H - 220, startY - 88));
+      const grad = ctx.createLinearGradient(0, scrimTop, 0, CANVAS_H);
+      grad.addColorStop(0, 'rgba(18, 12, 46, 0)');
+      grad.addColorStop(0.4, 'rgba(18, 12, 46, 0.56)');
+      grad.addColorStop(0.8, 'rgba(18, 12, 46, 0.84)');
+      grad.addColorStop(1, 'rgba(18, 12, 46, 0.92)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, scrimTop, CANVAS_W, CANVAS_H - scrimTop);
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(18, 12, 46, 0.72)';
+      ctx.shadowColor = 'rgba(12, 8, 32, 0.85)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 3;
+
+      let y = startY;
+      ctx.font = headlineFont;
+      ctx.lineWidth = 5;
+      ctx.fillStyle = '#FFFDF7';
+      headlineLines.forEach((line) => {
+        const cy = y + headlineLH / 2;
+        ctx.strokeText(line, CANVAS_W / 2, cy, maxTextW);
+        ctx.fillText(line, CANVAS_W / 2, cy, maxTextW);
+        y += headlineLH;
+      });
+
+      y += gap;
+      ctx.font = descFont;
+      ctx.lineWidth = 4;
+      ctx.fillStyle = '#FFE58F';
+      descLines.forEach((line) => {
+        const cy = y + descLH / 2;
+        ctx.strokeText(line, CANVAS_W / 2, cy, maxTextW);
+        ctx.fillText(line, CANVAS_W / 2, cy, maxTextW);
+        y += descLH;
+      });
+
+      ctx.restore();
+      return outCanvas;
+    }
+
     async function preparePendingExport() {
       const state = getState();
       const { outCanvas, payload } = renderExportCanvas();
@@ -258,15 +365,17 @@
       tryCopyImageCard(exp.blob, exp.payload, exp.dataUrl);
     }
 
-    // Full-size viewer renders the EXACT same complete Share Card (photo + footer + QR)
+    // Full-size viewer shows the photo + sketch with overlaid animal title & description only,
+    // while Copy still prepares and copies the full share card (with footer, link, and QR code).
     async function openFullscreenCard() {
       if (!fullscreenModal || !fullscreenImage) return;
       playPop();
       pendingExport = null;
-      const exp = await preparePendingExport();
-      if (!exp) return;
-      fullscreenImage.src = exp.dataUrl;
+      const previewCanvas = renderFullscreenCanvas();
+      fullscreenImage.src = previewCanvas.toDataURL('image/png');
       fullscreenModal.classList.remove('hidden');
+      pendingExportPromise = preparePendingExport();
+      await pendingExportPromise;
     }
 
     function closeFullscreenCard() {
@@ -366,7 +475,7 @@
       fullscreenCopyBtn.addEventListener('click', async (e) => {
         e.stopPropagation();
         playPop();
-        const exp = pendingExport || (await preparePendingExport());
+        const exp = pendingExport || (pendingExportPromise && (await pendingExportPromise)) || (await preparePendingExport());
         if (!exp) return;
         const result = await tryCopyImageCard(exp.blob, exp.payload, exp.dataUrl);
         if (result) showToast(getDict().toastCopied);

@@ -122,9 +122,9 @@
 
   const state = {
     stream: null,
-    facingMode: 'user',
+    facingMode: 'environment',
     activeDeviceId: null,
-    isMirrored: true,
+    isMirrored: false,
     isSwitchingCamera: false,
     timerEnabled: loadPref('spiritAnimalTimer', '0') === '1',
     countdownTimerId: null,

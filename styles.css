@@ -1079,8 +1079,13 @@ html, body {
 }
 
 .share-btn-grid .big-btn {
-  font-size: 0.84rem;
+  flex-direction: column;
+  font-size: 0.82rem;
+  line-height: 1.15;
   padding: 10px 6px;
+  gap: 4px;
+  white-space: normal;
+  text-align: center;
 }
 
 .share-text-link {

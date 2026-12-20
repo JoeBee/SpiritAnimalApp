@@ -124,7 +124,6 @@
 
     const shareModal = document.getElementById('shareModal');
     const closeShareBtn = document.getElementById('closeShareBtn');
-    const sharePhotoBtn = document.getElementById('sharePhotoBtn');
     const copyShareBtn = document.getElementById('copyShareBtn');
     const downloadPhotoBtn = document.getElementById('downloadPhotoBtn');
     const copyLinkTextBtn = document.getElementById('copyLinkTextBtn');
@@ -461,49 +460,6 @@
     // Wire Share Modal
     if (closeShareBtn) closeShareBtn.addEventListener('click', () => { playPop(); closeShareModal(); });
     if (shareModal) shareModal.addEventListener('click', (e) => { if (e.target === shareModal) closeShareModal(); });
-
-    if (sharePhotoBtn) {
-      sharePhotoBtn.addEventListener('click', async () => {
-        if (!pendingExport) return;
-        const d = getDict();
-        const caption = pendingExport.payload.text;
-
-        tryCopyImageCard(pendingExport.blob, pendingExport.payload, pendingExport.dataUrl);
-
-        if (navigator.share) {
-          const shareData = {
-            title: pendingExport.payload.title,
-            text: caption,
-            files: [pendingExport.file]
-          };
-          try {
-            if (!navigator.canShare || navigator.canShare(shareData)) {
-              await navigator.share(shareData);
-              showToast(d.toastShared);
-              return;
-            }
-          } catch (err) {
-            if (err && err.name === 'AbortError') return;
-          }
-
-          try {
-            await navigator.share({
-              title: pendingExport.payload.title,
-              text: pendingExport.payload.messageOnly,
-              url: pendingExport.payload.url
-            });
-            showToast(d.toastShared);
-            return;
-          } catch (err) {
-            if (err && err.name === 'AbortError') return;
-          }
-        }
-
-        const copied = await tryCopyImageCard(pendingExport.blob, pendingExport.payload, pendingExport.dataUrl);
-        if (copied) showToast(d.toastCopied);
-        else downloadPendingPhoto(false);
-      });
-    }
 
     if (copyShareBtn) {
       copyShareBtn.addEventListener('click', async () => {

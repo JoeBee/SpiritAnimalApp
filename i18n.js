@@ -954,24 +954,24 @@
   };
 
   const SHARE_MODAL_UI = {
-    en: ['Share', 'Share Photo', 'Share', 'Copy', 'Save', 'Copied!', 'Copy link text'],
-    es: ['Compartir', 'Compartir Foto', 'Compartir', 'Copiar', 'Guardar', '¡Copiado!', 'Copiar texto del enlace'],
-    fr: ['Partager', 'Partager la Photo', 'Partager', 'Copier', 'Sauver', 'Copié !', 'Copier le texte du lien'],
-    de: ['Teilen', 'Foto teilen', 'Teilen', 'Kopieren', 'Speichern', 'Kopiert!', 'Linktext kopieren'],
-    it: ['Condividi', 'Condividi Foto', 'Condividi', 'Copia', 'Salva', 'Copiato!', 'Copia testo del link'],
-    pt: ['Compartilhar', 'Compartilhar Foto', 'Compartilhar', 'Copiar', 'Salvar', 'Copiado!', 'Copiar texto do link'],
-    ja: ['シェア', 'しゃしんをシェア', 'シェア', 'コピー', 'ほぞん', 'コピーしたよ！', 'リンクぶんをコピー'],
-    ko: ['공유', '사진 공유', '공유', '복사', '저장', '복사했어요!', '링크 텍스트 복사'],
-    zh: ['分享', '分享照片', '分享', '复制', '保存', '已复制！', '复制链接文本'],
-    'zh-TW': ['分享', '分享照片', '分享', '複製', '儲存', '已複製！', '複製連結文字'],
-    vi: ['Chia sẻ', 'Chia sẻ Ảnh', 'Chia sẻ', 'Chép', 'Lưu', 'Đã sao chép!', 'Sao chép văn bản liên kết'],
-    th: ['แชร์', 'แชร์รูปภาพ', 'แชร์', 'คัดลอก', 'บันทึก', 'คัดลอกแล้ว!', 'คัดลอกข้อความลิงก์'],
-    id: ['Bagikan', 'Bagikan Foto', 'Bagikan', 'Salin', 'Simpan', 'Disalin!', 'Salin teks tautan'],
-    ms: ['Kongsi', 'Kongsi Gambar', 'Kongsi', 'Salin', 'Simpan', 'Disalin!', 'Salin teks pautan'],
-    tl: ['I-share', 'I-share ang Larawan', 'I-share', 'Kopya', 'I-save', 'Nakopya na!', 'Kopyahin ang teksto ng link'],
-    my: ['မျှဝေ', 'ဓာတ်ပုံမျှဝေ', 'မျှဝေ', 'ကူးယူ', 'သိမ်း', 'ကူးယူပြီးပါပြီ!', 'လင့်ခ်စာသား ကူးယူရန်'],
-    km: ['ចែករំលែក', 'ចែករំលែករូបភាព', 'ចែករំលែក', 'ចម្លង', 'រក្សាទុក', 'បានចម្លង!', 'ចម្លងអត្ថបទតំណ'],
-    lo: ['ແຊຣ໌', 'ແຊຣ໌ຮູບພາບ', 'ແຊຣ໌', 'ຄັດລອກ', 'ບັນທຶກ', 'ຄັດລອກແລ້ວ!', 'ຄັດລອກຂໍ້ຄວາມລິ້ງ']
+    en: ['Share', 'Share Photo', 'Share', 'Copy', 'Save', 'Copied!', 'Copy link text', 'Copy Image', 'Copy Text'],
+    es: ['Compartir', 'Compartir Foto', 'Compartir', 'Copiar', 'Guardar', '¡Copiado!', 'Copiar texto del enlace', 'Copiar Imagen', 'Copiar Texto'],
+    fr: ['Partager', 'Partager la Photo', 'Partager', 'Copier', 'Sauver', 'Copié !', 'Copier le texte du lien', 'Copier l’image', 'Copier le texte'],
+    de: ['Teilen', 'Foto teilen', 'Teilen', 'Kopieren', 'Speichern', 'Kopiert!', 'Linktext kopieren', 'Bild kopieren', 'Text kopieren'],
+    it: ['Condividi', 'Condividi Foto', 'Condividi', 'Copia', 'Salva', 'Copiato!', 'Copia testo del link', 'Copia Immagine', 'Copia Testo'],
+    pt: ['Compartilhar', 'Compartilhar Foto', 'Compartilhar', 'Copiar', 'Salvar', 'Copiado!', 'Copiar texto do link', 'Copiar Imagem', 'Copiar Texto'],
+    ja: ['シェア', 'しゃしんをシェア', 'シェア', 'コピー', 'ほぞん', 'コピーしたよ！', 'リンクぶんをコピー', 'がぞうをコピー', 'ぶんをコピー'],
+    ko: ['공유', '사진 공유', '공유', '복사', '저장', '복사했어요!', '링크 텍스트 복사', '이미지 복사', '텍스트 복사'],
+    zh: ['分享', '分享照片', '分享', '复制', '保存', '已复制！', '复制链接文本', '复制图片', '复制文字'],
+    'zh-TW': ['分享', '分享照片', '分享', '複製', '儲存', '已複製！', '複製連結文字', '複製圖片', '複製文字'],
+    vi: ['Chia sẻ', 'Chia sẻ Ảnh', 'Chia sẻ', 'Chép', 'Lưu', 'Đã sao chép!', 'Sao chép văn bản liên kết', 'Chép ảnh', 'Chép chữ'],
+    th: ['แชร์', 'แชร์รูปภาพ', 'แชร์', 'คัดลอก', 'บันทึก', 'คัดลอกแล้ว!', 'คัดลอกข้อความลิงก์', 'คัดลอกรูป', 'คัดลอกข้อความ'],
+    id: ['Bagikan', 'Bagikan Foto', 'Bagikan', 'Salin', 'Simpan', 'Disalin!', 'Salin teks tautan', 'Salin Gambar', 'Salin Teks'],
+    ms: ['Kongsi', 'Kongsi Gambar', 'Kongsi', 'Salin', 'Simpan', 'Disalin!', 'Salin teks pautan', 'Salin Gambar', 'Salin Teks'],
+    tl: ['I-share', 'I-share ang Larawan', 'I-share', 'Kopya', 'I-save', 'Nakopya na!', 'Kopyahin ang teksto ng link', 'Kopya Larawan', 'Kopya Teksto'],
+    my: ['မျှဝေ', 'ဓာတ်ပုံမျှဝေ', 'မျှဝေ', 'ကူးယူ', 'သိမ်း', 'ကူးယူပြီးပါပြီ!', 'လင့်ခ်စာသား ကူးယူရန်', 'ပုံကူးယူ', 'စာသားကူးယူ'],
+    km: ['ចែករំលែក', 'ចែករំលែករូបភាព', 'ចែករំលែក', 'ចម្លង', 'រក្សាទុក', 'បានចម្លង!', 'ចម្លងអត្ថបទតំណ', 'ចម្លងរូប', 'ចម្លងអត្ថបទ'],
+    lo: ['ແຊຣ໌', 'ແຊຣ໌ຮູບພາບ', 'ແຊຣ໌', 'ຄັດລອກ', 'ບັນທຶກ', 'ຄັດລອກແລ້ວ!', 'ຄັດລອກຂໍ້ຄວາມລິ້ງ', 'ຄັດລອກຮູບ', 'ຄັດລອກຂໍ້ຄວາມ']
   };
 
   const EXTRA_UI = {
@@ -1019,6 +1019,8 @@
     TRANSLATIONS[code].downloadPhotoBtn = sm[4];
     TRANSLATIONS[code].toastCopied = sm[5];
     TRANSLATIONS[code].copyLinkTextBtn = sm[6];
+    TRANSLATIONS[code].copyImageBtn = sm[7];
+    TRANSLATIONS[code].copyTextBtn = sm[8];
     const ex = EXTRA_UI[code] || EXTRA_UI.en;
     TRANSLATIONS[code].speechLang = ex[0];
     TRANSLATIONS[code].timerOff = ex[1];

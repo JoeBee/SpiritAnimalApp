@@ -84,11 +84,10 @@
   const newPhotoLabelEl = document.getElementById('newPhotoLabel');
   const savePicLabelEl = document.getElementById('savePicLabel');
   const shareModalTitle = document.getElementById('shareModalTitle');
-  const sharePhotoLabel = document.getElementById('sharePhotoLabel');
   const copyShareLabel = document.getElementById('copyShareLabel');
   const fullscreenCopyLabel = document.getElementById('fullscreenCopyLabel');
   const downloadPhotoLabel = document.getElementById('downloadPhotoLabel');
-  const copyLinkTextBtn = document.getElementById('copyLinkTextBtn');
+  const copyLinkTextLabel = document.getElementById('copyLinkTextLabel');
   const iosInstallTitle = document.getElementById('iosInstallTitle');
   const iosStep1 = document.getElementById('iosStep1');
   const iosStep2 = document.getElementById('iosStep2');
@@ -233,11 +232,10 @@
     newPhotoLabelEl.textContent = d.newPhoto;
     savePicLabelEl.textContent = d.savePic;
     if (shareModalTitle) shareModalTitle.textContent = `🦄 ${d.shareModalTitle}`;
-    if (sharePhotoLabel) sharePhotoLabel.textContent = d.shareBtn;
-    if (copyShareLabel) copyShareLabel.textContent = d.copyBtn;
+    if (copyShareLabel) copyShareLabel.textContent = d.copyImageBtn || d.copyBtn;
     if (fullscreenCopyLabel) fullscreenCopyLabel.textContent = d.copyBtn;
     if (downloadPhotoLabel) downloadPhotoLabel.textContent = d.downloadPhotoBtn;
-    if (copyLinkTextBtn) copyLinkTextBtn.textContent = d.copyLinkTextBtn;
+    if (copyLinkTextLabel) copyLinkTextLabel.textContent = d.copyTextBtn || d.copyLinkTextBtn;
     if (iosInstallTitle) iosInstallTitle.textContent = `📲 ${d.iosInstallTitle}`;
     if (iosStep1) iosStep1.textContent = d.iosStep1;
     if (iosStep2) iosStep2.textContent = d.iosStep2;

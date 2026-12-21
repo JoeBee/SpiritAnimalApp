@@ -375,6 +375,20 @@
       return pendingExport;
     }
 
+    function canShareFile(file) {
+      try {
+        return Boolean(
+          file &&
+          typeof navigator !== 'undefined' &&
+          typeof navigator.share === 'function' &&
+          typeof navigator.canShare === 'function' &&
+          navigator.canShare({ files: [file] })
+        );
+      } catch (_) {
+        return false;
+      }
+    }
+
     function downloadPendingPhoto(alsoCopied) {
       if (!pendingExport) return;
       const url = URL.createObjectURL(pendingExport.blob);
@@ -448,6 +462,14 @@
     if (downloadPhotoBtn) {
       downloadPhotoBtn.addEventListener('click', async () => {
         playPop();
+        if (pendingExport && canShareFile(pendingExport.file)) {
+          try {
+            await navigator.share({ files: [pendingExport.file] });
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
         const copied = pendingExport ? await tryCopyText(pendingExport.payload.text) : false;
         downloadPendingPhoto(copied);
       });

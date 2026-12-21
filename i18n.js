@@ -954,7 +954,7 @@
   };
 
   const SHARE_MODAL_UI = {
-    en: ['Share', 'Share Photo', 'Share', 'Copy', 'Save', 'Copied!', 'Copy link text', 'Copy Image', 'Copy share link only'],
+    en: ['Share', 'Share Photo', 'Share', 'Copy', 'Direct Message', 'Copied!', 'Copy link text', 'Copy Image', 'Copy share link only'],
     es: ['Compartir', 'Compartir Foto', 'Compartir', 'Copiar', 'Guardar', '¡Copiado!', 'Copiar texto del enlace', 'Copiar Imagen', 'Copiar Texto'],
     fr: ['Partager', 'Partager la Photo', 'Partager', 'Copier', 'Sauver', 'Copié !', 'Copier le texte du lien', 'Copier l’image', 'Copier le texte'],
     de: ['Teilen', 'Foto teilen', 'Teilen', 'Kopieren', 'Speichern', 'Kopiert!', 'Linktext kopieren', 'Bild kopieren', 'Text kopieren'],

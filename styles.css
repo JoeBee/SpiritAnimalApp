@@ -1093,25 +1093,19 @@ html, body {
 
 .share-btn-grid {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 7px;
   width: 100%;
 }
 
 .share-btn-grid .big-btn {
-  flex-direction: column;
-  font-size: 0.82rem;
+  flex-direction: row;
+  font-size: 0.9rem;
   line-height: 1.15;
-  padding: 10px 6px;
-  gap: 4px;
+  padding: 10px 8px;
+  gap: 6px;
   white-space: normal;
   text-align: center;
-}
-
-.share-btn-grid #copyShareBtn {
-  flex-direction: row;
-  font-size: 0.96rem;
-  gap: 6px;
 }
 
 .share-text-link {

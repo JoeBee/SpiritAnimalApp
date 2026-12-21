@@ -218,17 +218,20 @@
           <h2 id="shareModalTitle">🦄 Share Photo</h2>
           <button id="closeShareBtn" class="close-modal-btn" type="button" aria-label="Close">✕</button>
         </div>
+        <div class="share-preview-wrap">
+          <img id="sharePreviewImage" class="share-preview-image" alt="Spirit Animal share preview">
+        </div>
         <div class="share-btn-grid">
           <button id="copyShareBtn" class="big-btn btn-primary" type="button">
             <span aria-hidden="true">🖼️</span> <span id="copyShareLabel">Copy Image</span>
-          </button>
-          <button id="copyLinkTextBtn" class="big-btn btn-green" type="button">
-            <span aria-hidden="true">📝</span> <span id="copyLinkTextLabel">Copy Text</span>
           </button>
           <button id="downloadPhotoBtn" class="big-btn btn-secondary" type="button">
             <span aria-hidden="true">💾</span> <span id="downloadPhotoLabel">Save</span>
           </button>
         </div>
+        <button id="copyLinkTextBtn" class="share-text-link" type="button">
+          <span id="copyLinkTextLabel">Copy share link only</span>
+        </button>
       </div>
     </div>
 

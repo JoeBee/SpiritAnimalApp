@@ -9,7 +9,6 @@
   const PUBLIC_APP_URL = 'https://joebee.github.io/SpiritAnimalApp/';
   const CANVAS_W = 750;
   const CANVAS_H = 1000;
-  const FOOTER_H = 216;
 
   function getShareUrl() {
     const loc = global.location;
@@ -123,6 +122,7 @@
     } = deps;
 
     const shareModal = document.getElementById('shareModal');
+    const sharePreviewImage = document.getElementById('sharePreviewImage');
     const closeShareBtn = document.getElementById('closeShareBtn');
     const copyShareBtn = document.getElementById('copyShareBtn');
     const downloadPhotoBtn = document.getElementById('downloadPhotoBtn');
@@ -166,53 +166,6 @@
       ctx.closePath();
     }
 
-    // Pastel rainbow footer with faded, scattered animal doodles (kid-friendly but calm)
-    function drawRainbowFooterBackground(ctx, currentAnimal) {
-      const top = CANVAS_H;
-
-      // 1) Soft pastel rainbow wash, left to right
-      const wash = ctx.createLinearGradient(0, 0, CANVAS_W, 0);
-      wash.addColorStop(0, '#FFB3C7');
-      wash.addColorStop(0.2, '#FFCF99');
-      wash.addColorStop(0.4, '#FFEC85');
-      wash.addColorStop(0.6, '#B8EDB0');
-      wash.addColorStop(0.8, '#A9D8FF');
-      wash.addColorStop(1, '#CDB8FF');
-      ctx.fillStyle = wash;
-      ctx.fillRect(0, top, CANVAS_W, FOOTER_H);
-
-      // 2) Bold rainbow stripe along the top edge
-      const stripe = ctx.createLinearGradient(0, 0, CANVAS_W, 0);
-      ['#FF6B6B', '#FFA94D', '#FFD93D', '#4CD97B', '#56CCF2', '#6C5CE7', '#C56CF0'].forEach((c, i, arr) => {
-        stripe.addColorStop(i / (arr.length - 1), c);
-      });
-      ctx.fillStyle = stripe;
-      ctx.fillRect(0, top, CANVAS_W, 8);
-
-      // 3) Faded animal doodles scattered across the footer (fixed layout so it looks tidy)
-      const list = (global.SPIRIT_ANIMALS || []).map((a) => a.emoji);
-      const emojis = list.length ? list : ['🦉', '🐰', '🦊', '🐼', '🦁', '🦄', '🐸', '🦋'];
-      const startIdx = Math.max(0, emojis.indexOf(currentAnimal && currentAnimal.emoji));
-      const spots = [
-        [30, 40, 40, -0.25], [118, 168, 34, 0.2], [210, 52, 30, 0.3], [300, 180, 38, -0.15],
-        [392, 44, 34, -0.3], [470, 170, 30, 0.25], [545, 34, 28, 0.1], [610, 192, 32, -0.2],
-        [700, 40, 36, 0.3], [722, 150, 30, -0.1], [160, 104, 26, -0.35], [440, 108, 26, 0.35]
-      ];
-      ctx.save();
-      ctx.globalAlpha = 0.38;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      spots.forEach(([x, y, size, rot], i) => {
-        ctx.save();
-        ctx.translate(x, top + y);
-        ctx.rotate(rot);
-        ctx.font = `${size}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
-        ctx.fillText(emojis[(startIdx + i) % emojis.length], 0, 0);
-        ctx.restore();
-      });
-      ctx.restore();
-    }
-
     function renderExportCanvas() {
       const state = getState();
       const copy = getAnimalCopy(state.currentAnimal);
@@ -220,7 +173,7 @@
 
       const outCanvas = document.createElement('canvas');
       outCanvas.width = CANVAS_W;
-      outCanvas.height = CANVAS_H + FOOTER_H;
+      outCanvas.height = CANVAS_H;
       const ctx = outCanvas.getContext('2d');
 
       // 1) Draw photo + rough-sketched Spirit Animal (with any tilt rotation applied)
@@ -230,78 +183,114 @@
         progress: 1
       });
 
-      // 2) Draw storybook share card footer (multi-line message + clean link pill + QR code)
+      // 2) Overlay all share text & link pill directly over the bottom of the image
       ctx.save();
-      drawRainbowFooterBackground(ctx, state.currentAnimal);
+      const maxTextW = CANVAS_W - 64;
+      const rawLines = payload.messageOnly.split('\n').filter(Boolean);
+      const headline = rawLines[0] || `My Spirit Animal is ${state.currentAnimal.emoji} ${copy.title}`;
+      const desc = rawLines[1] || copy.description || '';
+      const cta = rawLines[2] || '';
 
-      const hasQR = Boolean(global.SPIRIT_QR && global.SPIRIT_QR.drawQRCode);
-      const qrBoxSize = 172;
-      const qrX = CANVAS_W - qrBoxSize - 20;
-      const qrY = CANVAS_H + 8 + Math.round((FOOTER_H - 8 - qrBoxSize) / 2);
+      const headlineFont = '900 30px ui-rounded, "Comic Sans MS", system-ui, sans-serif';
+      const descFont = '800 22px ui-rounded, "Comic Sans MS", system-ui, sans-serif';
+      const ctaFont = '900 22px ui-rounded, "Comic Sans MS", system-ui, sans-serif';
 
-      const textCenterX = hasQR ? Math.round((qrX - 12) / 2) : CANVAS_W / 2;
-      const textMaxW = hasQR ? qrX - 36 : CANVAS_W - 48;
+      ctx.font = headlineFont;
+      const headlineLines = wrapCanvasText(ctx, headline, maxTextW, 2);
+      ctx.font = descFont;
+      const descLines = wrapCanvasText(ctx, desc, maxTextW, 2);
+      ctx.font = ctaFont;
+      const ctaLines = wrapCanvasText(ctx, cta, maxTextW, 1);
+
+      const headlineLH = 36;
+      const descLH = 28;
+      const ctaLH = 28;
+      const pillH = 40;
+      const pillGap = 12;
+      const bottomPad = 24;
+
+      const textBlockH =
+        headlineLines.length * headlineLH +
+        (headlineLines.length && descLines.length ? 6 : 0) +
+        descLines.length * descLH +
+        (ctaLines.length ? 6 + ctaLines.length * ctaLH : 0);
+      const totalH = textBlockH + pillGap + pillH;
+      const startY = CANVAS_H - bottomPad - totalH;
+
+      // Soft dark bottom gradient scrim so overlaid text stays crisp on any photo
+      const scrimTop = Math.max(0, startY - 96);
+      const grad = ctx.createLinearGradient(0, scrimTop, 0, CANVAS_H);
+      grad.addColorStop(0, 'rgba(18, 12, 46, 0)');
+      grad.addColorStop(0.38, 'rgba(18, 12, 46, 0.56)');
+      grad.addColorStop(0.75, 'rgba(18, 12, 46, 0.84)');
+      grad.addColorStop(1, 'rgba(18, 12, 46, 0.94)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, scrimTop, CANVAS_W, CANVAS_H - scrimTop);
 
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(18, 12, 46, 0.78)';
+      ctx.shadowColor = 'rgba(12, 8, 32, 0.85)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 2;
 
-      // Text sits directly on the rainbow; a thick white halo keeps every letter easy to read
-      function haloText(text, y, font, color, halo) {
-        if (!text) return;
-        ctx.font = font;
-        ctx.lineWidth = halo;
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
-        ctx.strokeText(text, textCenterX, y, textMaxW);
-        ctx.fillStyle = color;
-        ctx.fillText(text, textCenterX, y, textMaxW);
+      let y = startY;
+      ctx.font = headlineFont;
+      ctx.lineWidth = 5;
+      ctx.fillStyle = '#FFFDF7';
+      headlineLines.forEach((line) => {
+        const cy = y + headlineLH / 2;
+        ctx.strokeText(line, CANVAS_W / 2, cy, maxTextW);
+        ctx.fillText(line, CANVAS_W / 2, cy, maxTextW);
+        y += headlineLH;
+      });
+
+      if (descLines.length) {
+        y += headlineLines.length ? 6 : 0;
+        ctx.font = descFont;
+        ctx.lineWidth = 4;
+        ctx.fillStyle = '#FFE58F';
+        descLines.forEach((line) => {
+          const cy = y + descLH / 2;
+          ctx.strokeText(line, CANVAS_W / 2, cy, maxTextW);
+          ctx.fillText(line, CANVAS_W / 2, cy, maxTextW);
+          y += descLH;
+        });
       }
 
-      const rawLines = payload.messageOnly.split('\n').filter(Boolean);
-      haloText(rawLines[0], CANVAS_H + 42, '900 24px ui-rounded, "Comic Sans MS", system-ui, sans-serif', '#2A2356', 7);
-      haloText(rawLines[1], CANVAS_H + 78, '800 19px ui-rounded, "Comic Sans MS", system-ui, sans-serif', '#3E3770', 6);
-      haloText(rawLines[2], CANVAS_H + 114, '900 20px ui-rounded, "Comic Sans MS", system-ui, sans-serif', '#4834D4', 6);
+      if (ctaLines.length) {
+        y += 6;
+        ctx.font = ctaFont;
+        ctx.lineWidth = 4;
+        ctx.fillStyle = '#A8E6FF';
+        ctaLines.forEach((line) => {
+          const cy = y + ctaLH / 2;
+          ctx.strokeText(line, CANVAS_W / 2, cy, maxTextW);
+          ctx.fillText(line, CANVAS_W / 2, cy, maxTextW);
+          y += ctaLH;
+        });
+      }
 
+      // Compact link pill overlaid at the very bottom
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
       const shortUrl = payload.url.replace(/^https?:\/\//, '').replace(/\/$/, '');
       const urlLabel = `🦄 ${shortUrl}`;
-      ctx.font = '900 19px ui-rounded, system-ui, sans-serif';
-      const pillW = Math.min(textMaxW, ctx.measureText(urlLabel).width + 38);
-      const pillH = 42;
-      const pillX = textCenterX - pillW / 2;
-      const pillY = CANVAS_H + FOOTER_H - pillH - 18;
-      const r = 21;
-
-      ctx.fillStyle = '#5B4BDF';
-      ctx.beginPath();
-      ctx.moveTo(pillX + r, pillY);
-      ctx.lineTo(pillX + pillW - r, pillY);
-      ctx.arcTo(pillX + pillW, pillY, pillX + pillW, pillY + r, r);
-      ctx.lineTo(pillX + pillW, pillY + pillH - r);
-      ctx.arcTo(pillX + pillW, pillY + pillH, pillX + pillW - r, pillY + pillH, r);
-      ctx.lineTo(pillX + r, pillY + pillH);
-      ctx.arcTo(pillX, pillY + pillH, pillX, pillY + pillH - r, r);
-      ctx.lineTo(pillX, pillY + r);
-      ctx.arcTo(pillX, pillY, pillX + r, pillY, r);
-      ctx.closePath();
+      ctx.font = '900 18px ui-rounded, system-ui, sans-serif';
+      const pillW = Math.min(maxTextW, ctx.measureText(urlLabel).width + 36);
+      const pillX = (CANVAS_W - pillW) / 2;
+      const pillY = CANVAS_H - bottomPad - pillH;
+      roundRectPath(ctx, pillX, pillY, pillW, pillH, pillH / 2);
+      ctx.fillStyle = 'rgba(91, 75, 223, 0.92)';
       ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 253, 247, 0.72)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
 
       ctx.fillStyle = '#FFFDF7';
-      ctx.fillText(urlLabel, textCenterX, pillY + pillH / 2 + 1, pillW - 22);
-
-      if (hasQR) {
-        try {
-          // White backing card keeps the QR code scannable on the colorful footer
-          ctx.save();
-          ctx.fillStyle = '#FFFFFF';
-          roundRectPath(ctx, qrX - 6, qrY - 6, qrBoxSize + 12, qrBoxSize + 12, 14);
-          ctx.fill();
-          ctx.restore();
-          global.SPIRIT_QR.drawQRCode(ctx, payload.url, qrX, qrY, qrBoxSize, '#1F1A3D', '#FFFFFF');
-          ctx.strokeStyle = '#E5DCFF';
-          ctx.lineWidth = 3;
-          ctx.strokeRect(qrX, qrY, qrBoxSize, qrBoxSize);
-        } catch (_) {}
-      }
+      ctx.fillText(urlLabel, CANVAS_W / 2, pillY + pillH / 2 + 1, pillW - 20);
       ctx.restore();
 
       return { outCanvas, copy, payload };
@@ -418,6 +407,7 @@
 
     function closeShareModal() {
       if (shareModal) shareModal.classList.add('hidden');
+      if (sharePreviewImage) sharePreviewImage.src = '';
     }
 
     async function openShareModal() {
@@ -427,6 +417,7 @@
         showToast(getDict().toastSaveErr);
         return;
       }
+      if (sharePreviewImage) sharePreviewImage.src = exp.dataUrl;
       if (shareModal) shareModal.classList.remove('hidden');
       tryCopyImageCard(exp.blob, exp.payload, exp.dataUrl);
     }

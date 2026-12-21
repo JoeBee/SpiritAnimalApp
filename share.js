@@ -73,24 +73,8 @@
     }
   }
 
-  async function tryCopyImageCard(blob, payload, dataUrl) {
+  async function tryCopyImageCard(blob, payload) {
     if (navigator.clipboard && navigator.clipboard.write && typeof global.ClipboardItem === 'function') {
-      if (dataUrl && payload) {
-        try {
-          const safeMsgHtml = escapeHtml(payload.messageOnly).replace(/\n/g, '<br>\n');
-          const safeUrl = escapeHtml(payload.url);
-          const html = `<p>${safeMsgHtml}<br>\n<a href="${safeUrl}">${safeUrl}</a></p><img src="${dataUrl}" alt="${escapeHtml(payload.title)}">`;
-          const htmlBlob = new Blob([html], { type: 'text/html' });
-          await navigator.clipboard.write([
-            new global.ClipboardItem({
-              'image/png': Promise.resolve(blob),
-              'text/html': Promise.resolve(htmlBlob)
-            })
-          ]);
-          return 'image+html';
-        } catch (_) {}
-      }
-
       try {
         await navigator.clipboard.write([
           new global.ClipboardItem({ 'image/png': Promise.resolve(blob) })
